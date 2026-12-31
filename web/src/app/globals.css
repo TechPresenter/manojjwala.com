@@ -249,6 +249,7 @@ select.field { appearance: none; padding-right: 2.4rem; background-image: url("d
 [data-look=press] .ticker-name::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / .95) 50%, transparent 62%); mix-blend-mode: soft-light; transform: translateX(-110%); animation: ticker-glint 9s ease-in-out calc(var(--i) * .7s) infinite; }
 [data-look=press] .ticker-name:hover { transform: translateY(-4px) scale(1.04); color: var(--c-deep); box-shadow: 0 0 0 1.5px var(--c-flame), 0 20px 30px -16px rgb(0 20 51 / .6); } [data-look=press] .ticker-name:hover::before { border-color: var(--c-flame); inset-inline: .45em; }
 [data-look=press] .ticker-mark { width: 3.6rem; } [data-look=press] .ticker-mark > * { animation: ticker-write 3.2s ease-in-out calc(var(--i) * -.45s) infinite; transform-origin: 50% 90%; }
+@media (max-width: 640px) { [data-look=press] .ticker-mark > *, [data-look=press] .ticker-name::after { animation: none; } } /* on a phone only the names themselves move */
 [data-look=big] .ticker-name { padding-inline: .7em; font-weight: 700; font-size: clamp(1.7rem, 1.2rem + 2.2cqw, 3.3rem); line-height: 1.5; color: var(--fg-strong); transition: color .3s; } [data-look=big] .ticker-name.alt { color: transparent; background: linear-gradient(100deg, var(--mark) 0 35%, var(--c-flame) 50%, var(--mark) 65% 100%) 0 0 / 260% 100%; background-clip: text; animation: ticker-wash 8s linear infinite; } [data-look=big] .ticker-name:hover { color: var(--mark); }
 [data-look=big] .ticker-mark { width: 2.9rem; height: 2.9rem; border: 1px solid color-mix(in oklab, var(--c-gold) 60%, transparent); border-radius: 50%; animation: orbit-turn 12s linear infinite; }
 [data-look=plain] .ticker-name { padding-inline: 1.5em; font-size: 1.35em; color: var(--fg-strong); }
@@ -299,7 +300,7 @@ select.field { appearance: none; padding-right: 2.4rem; background-image: url("d
 @keyframes orbit-face { from { transform: scale(1.02); } to { transform: scale(1.09); } }
 
 /* ---------- The footer: slow light, silk lines, a line that glints ---------- */
-.foot-back { background-color: inherit; }
+.foot-back { background-color: inherit; content-visibility: auto; } /* its light rests until the footer is in sight */
 .foot-back[data-kind=aurora], .foot-back[data-kind=silk] { background-image: linear-gradient(180deg, color-mix(in oklab, var(--c-gold) 7%, transparent), transparent 40%, rgb(0 0 0 / .22)); }
 .foot-back[data-kind=dots] { background-image: radial-gradient(color-mix(in oklab, var(--c-gold) 24%, transparent) 1px, transparent 1.4px); background-size: 22px 22px; mask-image: linear-gradient(180deg, #000 20%, transparent); }
 [data-tone=light] > .foot-back { background-image: none; }
@@ -316,6 +317,7 @@ select.field { appearance: none; padding-right: 2.4rem; background-image: url("d
 .foot-link::before { content: ''; position: absolute; left: -.95rem; top: calc(.5lh - 1px); width: .6rem; height: 2px; border-radius: 9px; background: var(--c-flame); transform: scaleX(0); transform-origin: 0 50%; transition: transform .3s cubic-bezier(.2, .8, .3, 1); }
 .foot-link:hover, .foot-link:focus-visible { color: var(--fg-strong); transform: translateX(.95rem); } .foot-link:hover::before, .foot-link:focus-visible::before { transform: scaleX(1); }
 .still :is(.foot-light, .foot-silk, .foot-line) { animation: none; } @media (prefers-reduced-motion: reduce) { .foot-light, .foot-silk, .foot-line { animation: none; } }
+@keyframes banner-run { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes foot-a { to { transform: translate(16rem, -5rem) scale(1.15); } }
 @keyframes foot-b { to { transform: translate(-14rem, 6rem) scale(.9); } }
 @keyframes foot-c { to { transform: translate(-9rem, -7rem) scale(1.2); } }
@@ -388,7 +390,7 @@ select.field { appearance: none; padding-right: 2.4rem; background-image: url("d
 .swiper-pagination-bullet { background: var(--fg-strong); opacity: .35; } .swiper-pagination-bullet-active { background: var(--c-flame); opacity: 1; width: 22px; border-radius: 6px; }
 
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
-[data-embedded] .not-embedded { display: none !important; }
+[data-embedded] .not-embedded, [data-asked] [data-notice] { display: none !important; }
 @media print { .no-print, header:not(.article-head), footer { display: none !important; } .site { background: #fff; } }
 
 /* ---------- Admin ---------- */

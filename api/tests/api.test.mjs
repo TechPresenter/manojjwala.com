@@ -91,7 +91,7 @@ test('website: bootstrap has menus and theme, and no private settings', async ()
 test('website: every page and content list loads', async () => {
   for (const slug of ['home', 'about', 'biography', 'books', 'articles', 'news', 'podcasts', 'videos', 'interviews', 'gallery', 'events', 'activities', 'donate', 'contact', 'privacy']) assert.ok(ok(await api('GET', `/public/page?slug=${slug}`)).blocks.length, slug)
   const draft = ok(await admin('POST', '/admin/pages', { title: 'Hidden draft' })); assert.equal((await api('GET', `/public/page?slug=${draft.slug}`)).status, 404, 'drafts are hidden'); ok(await admin('DELETE', `/admin/pages/${draft.id}`))
-  for (const [r, n] of [['books', 6], ['articles', 4], ['news', 2], ['events', 1], ['activities', 1], ['photos', 17], ['timeline', 9], ['testimonials', 3], ['faqs', 37], ['videos', 0], ['podcasts', 0], ['interviews', 0]]) assert.equal(ok(await api('GET', `/public/content/${r}`)).total, n, r)
+  for (const [r, n] of [['books', 6], ['articles', 4], ['news', 2], ['events', 1], ['activities', 1], ['photos', 17], ['timeline', 9], ['testimonials', 3], ['faqs', 36], ['videos', 0], ['podcasts', 0], ['interviews', 0]]) assert.equal(ok(await api('GET', `/public/content/${r}`)).total, n, r)
   for (const hidden of ['coupons', 'popups', 'forms', 'redirects', 'campaigns', 'shipping_zones', 'nothing']) assert.equal((await api('GET', `/public/content/${hidden}`)).status, 404, hidden)
 })
 

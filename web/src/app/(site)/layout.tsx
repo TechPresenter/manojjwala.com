@@ -5,6 +5,7 @@ import type { Paged } from '@/lib/types'
 import { cms, getSite, SITE_URL } from '@/lib/api'
 import { fontPreloads, themeCss } from '@/lib/theme'
 import { feedLink } from '@/lib/seo'
+import { noticeScript } from '@/lib/notice'
 import { Shapes } from '@/components/site/art'
 import { Travel } from '@/components/fx/fly'
 import { MotionRoot } from '@/components/site/motion'
@@ -26,10 +27,11 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   const [site, books, articles, events] = await Promise.all([getSite(), cms<Paged>('/public/content/books?per_page=6'), cms<Paged>('/public/content/articles?per_page=4'), cms<Paged>('/public/content/events?per_page=2')])
   const { site: general, theme, header, footer, social, labels, contact, spam } = site
   return (
-    <html lang="hi" data-scroll-behavior="smooth">
+    <html lang="hi" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         {fontPreloads(theme).map((f) => <link key={f} rel="preload" href={f} as="font" type="font/woff2" crossOrigin="anonymous" />)}
         <style dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
+        <script dangerouslySetInnerHTML={{ __html: noticeScript(site.integrations, site.watch_ask) }} />
         <noscript><style>{'[data-reveal]{opacity:1!important;transform:none!important}'}</style></noscript>
       </head>
       <body className={theme.motion ? 'site' : 'site still'}>
@@ -46,7 +48,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
           {site.cart?.style !== 'page' && <CartDrawer design={site.cart} shop={site.shop} labels={labels} />}
           <Popups popups={site.popups} />
         </MotionRoot>
-        <Consent integrations={site.integrations} /><PageView /><RichLive />
+        <Consent integrations={site.integrations} ask={site.watch_ask} /><PageView /><RichLive />
       </body>
     </html>
   )

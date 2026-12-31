@@ -22,6 +22,8 @@ export type Site = {
   /** ALT texts of the pictures in these settings. */ alts?: Record<string, string>
   shop: { enabled: boolean; order_prefix?: string; max_qty: number; policy: string; gst_note: string; reviews: boolean }
   integrations: { ga4_id: string; gtm_id: string; clarity_id?: string; google_verification: string; bing_verification: string; cookie_notice: string }
+  /** The question about recordings, empty while nothing is recorded. */
+  watch_ask?: string
   seo: { title_template: string; home_title: string; description: string; og_image: string; /** The usual sharing picture as a wide JPG. */ og_share?: ShareCuts | null; indexing: boolean; robots_extra: string; person_schema: boolean; title_patterns?: Record<string, string> | '' | null; person_type?: string; person_name?: string; person_job?: string; person_about?: string; person_image?: string; person_topics?: string; person_links?: string; person_contact?: boolean; person_names?: string; person_page?: string; person_since?: string; person_birthplace?: string; person_languages?: string; person_schools?: string; person_worked?: string; person_ids?: string
     offer_policy?: boolean; offer_handling?: number; offer_transit_min?: number; offer_transit_max?: number; offer_returns?: 'none' | 'days'; offer_return_days?: number; block_ai?: boolean; sitemap_skip?: string[] | '' | null; llms?: boolean; llms_intro?: string }
   spam: { turnstile_site_key: string | null }

@@ -24,6 +24,13 @@ export function hasGL() {
   try { const c = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); gl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext() } catch { gl = false }
   return gl
 }
+/** Like whenIdle, but on a phone not before the first touch: someone who only reads never loads it. */
+export function whenWanted(work: () => void) {
+  if (!matchMedia('(max-width: 767px)').matches) return whenIdle(work)
+  let wait = () => {}
+  const begin = () => { wait = whenIdle(work) }
+  addEventListener('pointerdown', begin, { once: true, passive: true }); return () => { removeEventListener('pointerdown', begin); wait() }
+}
 /** After the page has settled, so that an effect never delays the content. */
 export function whenIdle(work: () => void) {
   if (typeof requestIdleCallback === 'function') { const id = requestIdleCallback(work, { timeout: 2500 }); return () => cancelIdleCallback(id) }

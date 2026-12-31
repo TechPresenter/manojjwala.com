@@ -18,7 +18,7 @@ export function Orbit({ image, alt = '', pos = '50% 12%', books = [], priority, 
           <span className="orbit-spoke" aria-hidden />
           <span className="orbit-seat"><span className="orbit-level"><span className="orbit-in">
             <SmartLink href={`/books/${b.slug}`} aria-label={b.title} className="orbit-book">
-              {b.cover ? <Img src={b.cover} sizes="110px" fit="cover" priority={priority && i < 6} /> : <span className="flex h-full flex-col items-center justify-center gap-[1cqw] bg-gradient-to-b from-gold to-deep px-[.8cqw] text-center"><Nib className="h-[4.4cqw] w-[3cqw] text-flame" /><span lang="hi" className="line-clamp-4 text-[2cqw] leading-[1.35] font-semibold text-white">{b.title}</span></span>}
+              {b.cover ? <Img src={b.cover} sizes="(max-width: 900px) 40px, 85px" fit="cover" /> : <span className="flex h-full flex-col items-center justify-center gap-[1cqw] bg-gradient-to-b from-gold to-deep px-[.8cqw] text-center"><Nib className="h-[4.4cqw] w-[3cqw] text-flame" /><span lang="hi" className="line-clamp-4 text-[2cqw] leading-[1.35] font-semibold text-white">{b.title}</span></span>}
             </SmartLink><span lang="hi" className="orbit-name" aria-hidden>{b.title}</span>
           </span></span></span>
         </li>)}

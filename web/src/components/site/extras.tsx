@@ -33,27 +33,36 @@ export function SearchSeen({ q }: { q: string }) { useEffect(() => { track('sear
 
 /** Addresses with a personal link in them. Google never sees these pages. The checkout has no such link: it is where Google counts a sale, without a name or an address. */
 const SECRET = /^\/(order|track-order|donate\/thank-you|unsubscribe)(\/|$)/
-type Loaded = Window & { dataLayer?: unknown; clarity?: unknown }
+type Loaded = Window & { dataLayer?: unknown; clarity?: unknown; mjLive?: boolean; mjChoice?: 'yes' | 'no' }
+type Asked = 'google' | 'watch' | 'clarity'
+const running = () => !!((window as Loaded).dataLayer || (window as Loaded).clarity)
+function settle(v: 'yes' | 'no', which: Asked[]) { decide(v, ...which); if (v === 'no') { forgetCookies(); if (running()) location.reload() } }
 /** Google Analytics, Tag Manager, Microsoft Clarity and our own recordings start only after the visitor agrees. A link to #privacy-choice asks again. */
-export function Consent({ integrations }: { integrations: Site['integrations'] }) {
-  const answer = useSyncExternalStore(onConsent, googleAnswer, () => 'wait'), watch = useSyncExternalStore(onConsent, watchAnswer, () => 'wait'), question = useSyncExternalStore(onConsent, watchQuestion, () => null)
-  const { ga4_id: ga, gtm_id: gtm, clarity_id: clarity } = integrations, clear = useSyncExternalStore(onConsent, clarityAnswer, () => 'wait'), closed = SECRET.test(usePathname())
+export function Consent({ integrations, ask = '' }: { integrations: Site['integrations']; ask?: string }) {
+  // The server knows no answers, so the notice is in the page; lib/notice hides it before the first paint from those who answered.
+  const answer = useSyncExternalStore(onConsent, googleAnswer, () => ''), watch = useSyncExternalStore(onConsent, watchAnswer, () => ''), question = useSyncExternalStore(onConsent, watchQuestion, () => null) ?? ask
+  const { ga4_id: ga, gtm_id: gtm, clarity_id: clarity } = integrations, clear = useSyncExternalStore(onConsent, clarityAnswer, () => ''), closed = SECRET.test(usePathname())
   // A script that is already running can only be left behind by opening the page anew.
-  useEffect(() => { const w = window as Loaded; if (closed && (w.dataLayer || w.clarity)) location.reload() }, [closed])
+  useEffect(() => { if (closed && running()) location.reload() }, [closed])
   // Back to a personal page: the scripts listen for this too and would send the address, so they never get the event.
-  useEffect(() => { const back = (e: PopStateEvent) => { if (SECRET.test(location.pathname) && ((window as Loaded).dataLayer || (window as Loaded).clarity)) { e.stopImmediatePropagation(); location.reload() } }; window.addEventListener('popstate', back, true); return () => window.removeEventListener('popstate', back, true) }, [])
+  useEffect(() => { const back = (e: PopStateEvent) => { if (SECRET.test(location.pathname) && running()) { e.stopImmediatePropagation(); location.reload() } }; window.addEventListener('popstate', back, true); return () => window.removeEventListener('popstate', back, true) }, [])
   useEffect(() => {
-    const again = (e: MouseEvent) => { if ((e.target as Element | null)?.closest?.('a[href$="#privacy-choice"]')) { e.preventDefault(); decide('', 'google', 'watch', 'clarity'); forgetCookies(); if ((window as Loaded).dataLayer || (window as Loaded).clarity) location.reload() } }
+    const again = (e: MouseEvent) => { if ((e.target as Element | null)?.closest?.('a[href$="#privacy-choice"]')) { e.preventDefault(); delete document.documentElement.dataset.asked; decide('', 'google', 'watch', 'clarity'); forgetCookies(); if (running()) location.reload() } }
     document.addEventListener('click', again); return () => document.removeEventListener('click', again)
   }, [])
   const google = !!(ga || gtm), run = google && answer === 'yes' && !closed
   useEffect(() => { if (run) startGoogle(ga, gtm, isTeam()) }, [run, ga, gtm])
   const askGoogle = google && !answer, askWatch = !!question && !watch, askClarity = !!clarity && !clear
-  const choose = (v: 'yes' | 'no') => { decide(v, ...(askGoogle ? ['google' as const] : []), ...(askWatch ? ['watch' as const] : []), ...(askClarity ? ['clarity' as const] : [])); if (v === 'no') { forgetCookies(); if ((window as Loaded).dataLayer || (window as Loaded).clarity) location.reload() } }
-  return <>{clarity && clear === 'yes' && <Clarity id={clarity} />}{question !== null && (askGoogle || askWatch || askClarity) && (
-    <div role="region" aria-label="Privacy choice" className="not-embedded no-print fixed inset-x-3 bottom-3 z-[55] mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-site border border-line bg-paper px-5 py-4 shadow-2xl">
+  const choose = (v: 'yes' | 'no') => settle(v, [...(askGoogle ? ['google' as const] : []), ...(askWatch ? ['watch' as const] : []), ...(askClarity ? ['clarity' as const] : [])])
+  // An answer given before the page was ready.
+  useEffect(() => {
+    const w = window as Loaded, early = w.mjChoice; w.mjLive = true; delete w.mjChoice
+    if (early) settle(early, [...(google && !googleAnswer() ? ['google' as const] : []), ...(ask && !watchAnswer() ? ['watch' as const] : []), ...(clarity && !clarityAnswer() ? ['clarity' as const] : [])])
+  }, [google, ask, clarity])
+  return <>{clarity && clear === 'yes' && <Clarity id={clarity} />}{(askGoogle || askWatch || askClarity) && (
+    <div role="region" aria-label="Privacy choice" data-notice data-nosnippet className="not-embedded no-print fixed inset-x-3 bottom-3 z-[55] mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-site border border-line bg-paper px-5 py-4 shadow-2xl">
       <p className="min-w-60 flex-1 text-[.95em]">{[askGoogle && (integrations.cookie_notice || 'May we use Google Analytics to count visits?'), askWatch && question, askClarity && 'May Microsoft Clarity record how our pages are used, so that we can make them easier? What you type is never recorded.'].filter(Boolean).join(' ')}</p>
-      <div className="flex gap-2.5"><button type="button" className="btn btn-sm btn-outline" onClick={() => choose('no')}>No, thanks</button><button type="button" className="btn btn-sm btn-navy" onClick={() => choose('yes')}>Allow</button></div>
+      <div className="flex gap-2.5"><button type="button" data-choice="no" className="btn btn-sm btn-outline" onClick={() => choose('no')}>No, thanks</button><button type="button" data-choice="yes" className="btn btn-sm btn-navy" onClick={() => choose('yes')}>Allow</button></div>
     </div>
   )}</>
 }

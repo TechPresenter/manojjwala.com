@@ -26,6 +26,7 @@ final class PublicController
         foreach (Settings::schema() as $name => $def) if (!empty($def['public'])) $out[$name] = Settings::get($name);
         $out['spam'] = ['turnstile_site_key' => Settings::get('spam')['turnstile_site_key'] ?: null];
         $out['seo']['og_share'] = ShareImage::cuts(['seo' => ['og_image' => $out['seo']['og_image'] ?? null]], 'articles');
+        $out['watch_ask'] = Traffic::watch()['ask'];
         $out['menus'] = [];
         foreach (DB::all('SELECT location,items FROM menus') as $menu) $out['menus'][$menu['location']] = json_decode($menu['items'], true) ?: [];
         $out['popups'] = array_map(static fn($p) => ['body' => Html::clean((string) $p['body'])] + $p, DB::all("SELECT id,type,title,body,image,button_label,button_url,form_slug,trigger_type,trigger_value,frequency,show_on FROM popups WHERE status='published' AND deleted_at IS NULL AND (starts_at IS NULL OR starts_at<=NOW()) AND (ends_at IS NULL OR ends_at>=NOW()) ORDER BY id DESC"));

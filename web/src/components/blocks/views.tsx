@@ -135,7 +135,7 @@ const PageHeader: View = ({ block, props: p, env }) => {
         <Trail steps={trail(env.site.menus.main, env.path, p.title)} className="[grid-area:crumb]" />
         <div className="min-w-0 [grid-area:head]"><h1 className="t-1"><Words>{p.title}</Words></h1>{p.kicker && <p lang="hi" className="t-3 mt-1.5 flex items-center gap-3 font-heading text-gold"><span className="h-0.5 w-9 shrink-0 rounded-full bg-flame" aria-hidden />{p.kicker}</p>}</div>
         {p.text && <p lang="hi" className="t-lead max-w-[56ch] [grid-area:text]">{p.text}</p>}
-        {covers.length > 0 ? <div className="page-covers [grid-area:pic]" aria-hidden>{covers.map((b) => <Img key={b.id} src={b.cover} alt="" priority sizes="210px" />)}</div>
+        {covers.length > 0 ? <div className="page-covers [grid-area:pic]" aria-hidden>{covers.map((b) => <Img key={b.id} src={b.cover} alt="" priority sizes="(max-width: 767px) 64px, 210px" />)}</div>
           : pic && <div className={cn('page-pic [grid-area:pic]', arch ? 'is-arch' : round && 'is-round')}><div style={{ aspectRatio: round ? 1 : wide ? '4 / 5' : Math.min(1.7, Math.max(1.3, ratio)) }}><Img src={p.image} alt={p.image_alt || undefined} priority fit="cover" pos={pos} sizes={wide ? '(max-width: 767px) 140px, 300px' : '(max-width: 767px) 92vw, 480px'} /></div></div>}
       </div></div></DrawIn>
       {env.editing && !p.title && <span className="sr-only">Untitled</span>}
@@ -206,7 +206,7 @@ const Collection: View = ({ block, props: p, data, env }) => {
         : p.layout === 'stack' ? <StackCards>{items.map((i) => <EventFeature key={i.id} resource={r} item={i} sheet />)}</StackCards>
         : p.layout === 'list' ? items.map((i) => <ItemRow key={i.id} resource={r} item={i} />)
         : p.layout === 'carousel' ? <Carousel label={p.title || r} slide="!w-[min(80cqw,22rem)]">{items.map((i) => <div key={i.id} className="h-full">{card(i, '360px')}</div>)}</Carousel>
-        : <ul className={cn('each grid gap-x-9 gap-y-12', r === 'books' ? 'grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4' : cn('@xl:grid-cols-2', cols >= 3 && '@4xl:grid-cols-3', cols >= 4 && '@5xl:grid-cols-4'))}>{items.map((i) => <li key={i.id}>{card(i, '(max-width: 700px) 92vw, 400px')}</li>)}</ul>}
+        : <ul className={cn('each grid gap-x-9 gap-y-12', r === 'books' ? 'grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4' : cn('@xl:grid-cols-2', cols >= 3 && '@4xl:grid-cols-3', cols >= 4 && '@5xl:grid-cols-4'))}>{items.map((i) => <li key={i.id}>{card(i, r === 'books' ? '(max-width: 767px) 46vw, 300px' : '(max-width: 700px) 92vw, 400px')}</li>)}</ul>}
       {p.paginate && result && result.pages > 1 && <Pager page={result.page} pages={result.pages} path={env.path} sp={env.sp} />}
     </Frame>
   )
@@ -264,7 +264,7 @@ const Contact: View = ({ block, props: p, data, env }) => {
 const FormBlock: View = ({ block, props: p, data, env }) => <Frame style={{ width: 'narrow', ...block.style }}>{p.title && <h2 className="t-2">{p.title}</h2>}{p.text && <p className="mt-2 text-soft">{p.text}</p>}<div className="@container mt-6">{data ? <SiteForm form={data as FormDef} siteKey={env.site.spam.turnstile_site_key} /> : <Hint env={env}>Choose a form in the panel.</Hint>}</div></Frame>
 const Newsletter: View = ({ block, props: p, env }) => <Frame style={{ bg: 'cream', ...block.style }}><div className="grid items-center gap-x-16 gap-y-6 @4xl:grid-cols-2"><div><h2 className="t-2">{p.title}</h2>{p.text && <p className="mt-1.5 text-soft">{p.text}</p>}</div><NewsletterForm source={env.path} siteKey={env.site.spam.turnstile_site_key} /></div></Frame>
 const Donate: View = ({ block, props: p, data, env }) => (
-  <Frame style={block.style}><div className="grid gap-x-18 gap-y-12 @4xl:grid-cols-[1fr_1.15fr]"><div>{p.image && <Img src={p.image} alt={p.image_alt || undefined} sizes="(max-width: 900px) 92vw, 560px" className="mb-8 w-full rounded-site" />}<Html html={p.html} className="t-lead" /></div>
+  <Frame style={block.style}><div className="grid gap-x-18 gap-y-12 @4xl:grid-cols-[1fr_1.15fr]"><div>{p.image && <Img src={p.image} alt={p.image_alt || undefined} priority sizes="(max-width: 900px) 92vw, 560px" className="mb-8 w-full rounded-site" />}<Html html={p.html} className="t-lead" /></div>
     <div id="give" className="@container rule-double bg-surface px-5 pt-8 pb-8 shadow-[0_30px_60px_-45px_rgb(0_20_51/.7)] @xl:px-9"><h2 className="t-2">{p.title}</h2><DonateForm donate={env.site.donate} methods={((data as { methods?: Method[] })?.methods) ?? []} siteName={env.site.site.name} siteKey={env.site.spam.turnstile_site_key} policies={env.site.policies} /></div></div></Frame>
 )
 const GRID: Record<string, string> = { '1-1': '@3xl:grid-cols-2', '2-1': '@3xl:grid-cols-[2fr_1fr]', '1-2': '@3xl:grid-cols-[1fr_2fr]', '1-1-1': '@3xl:grid-cols-3', '1-1-1-1': '@xl:grid-cols-2 @4xl:grid-cols-4' }

@@ -57,7 +57,7 @@ export const Socials = ({ social, className }: { social: Record<string, string>;
 }
 export function Logo({ site, theme, dark, height, className }: { site: Site['site']; theme: Site['theme']; dark?: boolean; height: number; className?: string }) {
   const src = dark ? theme.logo_light : theme.logo_dark
-  return <Link href="/" aria-label={`${site.name}, home`} className={cn('block shrink-0', className)} style={{ '--logo': `${height}px` } as React.CSSProperties}>{src ? <Img src={src} alt={site.name} priority sizes="240px" className="!h-[var(--logo)] !w-auto transition-[height] duration-300 @max-sm:!h-[min(var(--logo),3.1rem)]" /> : <span className="font-heading text-2xl text-strong">{site.name}</span>}</Link>
+  return <Link href="/" aria-label={`${site.name}, home`} className={cn('block shrink-0', className)} style={{ '--logo': `${height}px` } as React.CSSProperties}>{src ? <Img src={src} alt={site.name} priority sizes="(max-width: 640px) 115px, 240px" className="!h-[var(--logo)] !w-auto transition-[height] duration-300 @max-sm:!h-[min(var(--logo),3.1rem)]" /> : <span className="font-heading text-2xl text-strong">{site.name}</span>}</Link>
 }
 /** A round tool in the header with a number on it. */
 function Tool({ href, icon: I, mark, label, count, className }: { href: string; icon?: LucideIcon; mark?: ReactNode; label: string; count: number; className?: string }) {

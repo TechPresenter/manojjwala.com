@@ -53,6 +53,8 @@ const config: NextConfig = {
       { source: '/((?!admin|api|media|_next).*)', headers: [{ key: 'Content-Security-Policy', value: csp }] },
       // Personal links are in these addresses; the next page may know the website it came from, not the address.
       { source: '/:page(checkout|order|track-order|donate|unsubscribe)/:path*', headers: [{ key: 'Referrer-Policy', value: 'strict-origin' }] },
+      // Nothing personal is on these pages, so the browser may keep them for its Back button. All others stay "no-store".
+      { source: '/((?!admin|api|media|_next|internal|cart|checkout|order|track-order|unsubscribe|donate/thank-you|.*\\.).*)', headers: [{ key: 'Cache-Control', value: 'private, no-cache' }] },
       { source: '/:kind(fonts|flags)/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
     ]
   },

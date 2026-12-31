@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
-import { hasGL, whenIdle } from '@/lib/fx'
+import { hasGL, whenWanted } from '@/lib/fx'
 import { cn } from '@/lib/utils'
 import { useFx } from '../site/motion'
 
@@ -11,7 +11,7 @@ export function Silk({ className }: { className?: string }) {
     const host = ref.current
     if (!on || !host || !hasGL()) return
     let end: (() => void) | undefined, gone = false, wait = () => {}
-    const eye = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; eye.disconnect(); wait = whenIdle(() => import('./gl/field').then((m) => { if (!gone) end = m.silk(host) }).catch(() => {})) }, { rootMargin: '160px' })
+    const eye = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; eye.disconnect(); wait = whenWanted(() => import('./gl/field').then((m) => { if (!gone) end = m.silk(host) }).catch(() => {})) }, { rootMargin: '160px' })
     eye.observe(host); return () => { gone = true; eye.disconnect(); wait(); end?.() }
   }, [on])
   return <div ref={ref} aria-hidden className={cn('pointer-events-none absolute inset-0 overflow-hidden', className)} />
@@ -26,7 +26,7 @@ export function Sweep({ ref }: { ref: Ref<SweepHandle> }) {
     const host = box.current
     if (!on || !host || !hasGL()) return
     let gone = false
-    const wait = whenIdle(() => import('./gl/field').then((m) => { if (!gone) live.current = m.sweep(host) }).catch(() => {}))
+    const wait = whenWanted(() => import('./gl/field').then((m) => { if (!gone) live.current = m.sweep(host) }).catch(() => {}))
     return () => { gone = true; wait(); live.current?.end(); live.current = null }
   }, [on])
   return <div ref={box} aria-hidden className="pointer-events-none absolute inset-0 z-[5] overflow-hidden" />

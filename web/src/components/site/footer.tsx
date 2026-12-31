@@ -51,6 +51,7 @@ const Backdrop = ({ kind, picture }: { kind: string; picture?: string | null }) 
     {kind === 'aurora' && <><i className="foot-light" /><i className="foot-light" /><i className="foot-light" /></>}
     {(kind === 'silk' || kind === 'aurora') && <svg viewBox="0 0 1600 520" preserveAspectRatio="none" fill="none" className="foot-silk"><defs><linearGradient id="foot-silk" x1="0" x2="1"><stop offset="0" stopColor="var(--c-gold)" stopOpacity="0" /><stop offset=".35" stopColor="var(--c-gold)" /><stop offset=".7" stopColor="var(--c-flame)" /><stop offset="1" stopColor="var(--c-flame)" stopOpacity="0" /></linearGradient></defs>{SILK.map((d, i) => <path key={i} d={d} stroke="url(#foot-silk)" vectorEffect="non-scaling-stroke" style={{ opacity: 0.25 + (i % 4) * 0.2 }} />)}</svg>}
     {kind !== 'plain' && kind !== 'dots' && <span className="foot-grain" />}
+    <span className="foot-line" />
   </div>
 )
 export function SiteFooter({ site, menus, books, articles }: { site: FooterSite; menus: Record<string, MenuItem[]>; books: Item[]; articles: Item[] }) {
@@ -58,7 +59,6 @@ export function SiteFooter({ site, menus, books, articles }: { site: FooterSite;
   return (
     <footer data-tone={dark ? 'dark' : 'light'} className={`site-foot @container relative overflow-hidden ${bg}`}>
       <Backdrop kind={f.art === false ? 'plain' : f.backdrop ?? 'aurora'} picture={f.picture} />
-      <span className="foot-line" aria-hidden />
       {f.show_newsletter && <div className={cn('relative border-b border-line', dark ? 'bg-white/[.045]' : 'bg-navy/[.035]')}><div className="wrap grid items-center gap-x-16 gap-y-6 py-9 @4xl:grid-cols-[1.1fr_1fr]"><div className="flex items-center gap-5"><span className="grid size-14 shrink-0 place-items-center rounded-full bg-flame text-deep @max-md:hidden"><MailOpen className="size-6" strokeWidth={1.8} aria-hidden /></span><div><h2 className="t-3">{f.newsletter_title}</h2><p className="mt-1 text-soft">{f.newsletter_text}</p></div></div><NewsletterForm source="footer" siteKey={site.spam.turnstile_site_key} /></div></div>}
       <div className="wrap relative grid grid-cols-2 gap-x-10 gap-y-11 py-14 @3xl:grid-cols-4 @5xl:grid-cols-(--cols) @5xl:py-16" style={{ '--cols': f.columns.map((c) => WIDTH[c.type] ?? '1fr').join(' ') } as CSSProperties}>{f.columns.map((c, i) => <Column key={i} c={c} site={site} menus={menus} books={books} articles={articles} />)}</div>
       <div className="wrap relative"><div className="flex flex-wrap items-center justify-between gap-x-10 gap-y-4 border-t border-line py-6 text-[.92em] text-soft @max-4xl:flex-col-reverse @max-4xl:items-start"><p>{site.site.copyright.replace('{year}', String(new Date().getFullYear()))}</p>{f.bottom_links.length > 0 && <nav aria-label="Policies"><ul className="flex flex-wrap gap-y-2">{f.bottom_links.map((l, i) => <li key={i} className="flex items-center not-first:before:mx-3.5 not-first:before:size-1 not-first:before:rounded-full not-first:before:bg-flame @max-md:w-full @max-md:before:hidden"><SmartLink href={l.url} className="hover-line hover:text-strong">{l.label}</SmartLink></li>)}</ul></nav>}</div></div>
