@@ -13,16 +13,14 @@ import { Img } from '@/components/site/img'
 import { Trail } from '@/components/site/crumbs'
 import { DrawnGlobe, Graticule, Nib, OgeeLine } from '@/components/site/art'
 import { Reveal } from '@/components/site/motion'
-import { Carousel } from '@/components/site/carousel'
 import { BookCard, EventFeature, ItemCard, ItemLine, ItemRow, LeadStory } from '@/components/site/cards'
 import { Store, type ShopData } from '@/components/site/store'
 import { PhotoWall } from '@/components/site/lightbox'
 import { NewsletterForm, SiteForm } from '@/components/site/forms'
 import { ContactLines } from '@/components/site/footer'
-import { BookShelf } from '@/components/site/bookshelf'
 import { HelpCenter } from '@/components/site/help'
 import { Questions } from '@/components/site/questions'
-import { Banners } from '@/components/site/banners'
+import { Banners, BookShelf, Carousel } from '@/components/site/lazy'
 import { Orbit } from '@/components/site/orbit'
 import { Ticker } from '@/components/site/ticker'
 import { DonateForm } from '@/components/site/donate-form'
@@ -135,7 +133,7 @@ const PageHeader: View = ({ block, props: p, env }) => {
         <Trail steps={trail(env.site.menus.main, env.path, p.title)} className="[grid-area:crumb]" />
         <div className="min-w-0 [grid-area:head]"><h1 className="t-1"><Words>{p.title}</Words></h1>{p.kicker && <p lang="hi" className="t-3 mt-1.5 flex items-center gap-3 font-heading text-gold"><span className="h-0.5 w-9 shrink-0 rounded-full bg-flame" aria-hidden />{p.kicker}</p>}</div>
         {p.text && <p lang="hi" className="t-lead max-w-[56ch] [grid-area:text]">{p.text}</p>}
-        {covers.length > 0 ? <div className="page-covers [grid-area:pic]" aria-hidden>{covers.map((b) => <Img key={b.id} src={b.cover} alt="" priority sizes="(max-width: 767px) 64px, 210px" />)}</div>
+        {covers.length > 0 ? <div className="page-covers [grid-area:pic]" aria-hidden>{covers.map((b) => <Img key={b.id} src={b.cover} alt="" sizes="(max-width: 767px) 64px, 210px" />)}</div>
           : pic && <div className={cn('page-pic [grid-area:pic]', arch ? 'is-arch' : round && 'is-round')}><div style={{ aspectRatio: round ? 1 : wide ? '4 / 5' : Math.min(1.7, Math.max(1.3, ratio)) }}><Img src={p.image} alt={p.image_alt || undefined} priority fit="cover" pos={pos} sizes={wide ? '(max-width: 767px) 140px, 300px' : '(max-width: 767px) 92vw, 480px'} /></div></div>}
       </div></div></DrawIn>
       {env.editing && !p.title && <span className="sr-only">Untitled</span>}

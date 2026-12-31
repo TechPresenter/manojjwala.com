@@ -24,12 +24,18 @@ export function hasGL() {
   try { const c = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); gl = !!c; c?.getExtension('WEBGL_lose_context')?.loseContext() } catch { gl = false }
   return gl
 }
-/** Like whenIdle, but on a phone not before the first touch: someone who only reads never loads it. */
-export function whenWanted(work: () => void) {
+/**
+ * Like whenIdle, but on a phone only once the visitor has touched the page, rests, and has the place in sight. The
+ * first touch is mostly the start of scrolling, the worst moment for it, and someone who reads on never loads it.
+ */
+export function whenWanted(host: Element, work: () => void) {
   if (!matchMedia('(max-width: 767px)').matches) return whenIdle(work)
-  let wait = () => {}
-  const begin = () => { wait = whenIdle(work) }
-  addEventListener('pointerdown', begin, { once: true, passive: true }); return () => { removeEventListener('pointerdown', begin); wait() }
+  let timer = 0, wait = () => {}
+  const end = () => { clearTimeout(timer); removeEventListener('pointerdown', touch); removeEventListener('scroll', scroll) }
+  const touch = () => { clearTimeout(timer); timer = window.setTimeout(() => { const b = host.getBoundingClientRect(); if (b.bottom > 0 && b.top < innerHeight) { end(); wait = whenIdle(work) } }, 1500) }
+  const scroll = () => { if (timer) touch() }
+  addEventListener('pointerdown', touch, { passive: true }); addEventListener('scroll', scroll, { passive: true })
+  return () => { end(); wait() }
 }
 /** After the page has settled, so that an effect never delays the content. */
 export function whenIdle(work: () => void) {

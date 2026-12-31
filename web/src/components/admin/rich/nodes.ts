@@ -13,7 +13,7 @@ import { BackgroundColor, Color, TextStyle } from '@tiptap/extension-text-style'
 import { CharacterCount, Placeholder, Selection } from '@tiptap/extensions'
 import { imageSize, sized, youtubeId } from '@/lib/media'
 
-/* Everything here is saved as plain HTML with classes that start with "rt-". Html.php on the server lets exactly these through, and globals.css draws them, here and on the website. */
+/* Everything here is saved as plain HTML with classes that start with "rt-". Html.php on the server lets exactly these through, and base.css draws them, here and on the website. */
 
 const pick = (el: HTMLElement, list: readonly string[], none: string, before = 'rt-') => list.find((x) => el.classList.contains(before + x)) ?? none
 export const PLACES = ['left', 'center', 'right'] as const, BOXES = ['info', 'tip', 'warn', 'plain', 'dark'] as const, SPLITS = ['2', '3', '1-2', '2-1'] as const, LOOKS = ['lines', 'grid', 'stripes', 'plain'] as const
