@@ -34,6 +34,11 @@ const config: NextConfig = {
       { source: '/media/:path*', destination: `${API}/media/:path*` },
     ]
   },
+  // One address for every page: www goes to the address in SITE_URL.
+  async redirects() {
+    const site = process.env.SITE_URL ? new URL(process.env.SITE_URL) : null
+    return site && !dev && !site.host.startsWith('www.') && site.hostname.includes('.') ? [{ source: '/:path*', has: [{ type: 'host' as const, value: `www.${site.hostname}` }], destination: `${site.origin}/:path*`, permanent: true }] : []
+  },
   async headers() {
     const base = [
       { key: 'X-Content-Type-Options', value: 'nosniff' },

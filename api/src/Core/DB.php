@@ -4,22 +4,27 @@ declare(strict_types=1);
 namespace App\Core;
 
 use PDO;
+use PDOException;
 use PDOStatement;
 
 /** Thin PDO wrapper. Values are always bound; identifiers only ever come from config, never from input. */
 final class DB
 {
+    private const BUSY = [2002, 1040, 1203, 1226];
     private static ?PDO $pdo = null;
 
     public static function pdo(): PDO
     {
         if (self::$pdo) return self::$pdo;
         $dsn = sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', Env::get('DB_HOST', '127.0.0.1'), Env::get('DB_PORT', '3306'), Env::require('DB_NAME'));
-        self::$pdo = new PDO($dsn, Env::get('DB_USER', 'root'), Env::get('DB_PASS', ''), [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ]);
+        $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_EMULATE_PREPARES => false];
+        for ($try = 1, $until = microtime(true) + 3; ; $try++) {
+            try { self::$pdo = new PDO($dsn, Env::get('DB_USER', 'root'), Env::get('DB_PASS', ''), $options); break; } catch (PDOException $e) {
+                // Shared hosting turns some connections away when many open in the same moment. They work after a short wait.
+                if (!in_array((int) $e->getCode(), self::BUSY, true) || microtime(true) > $until) throw $e;
+                usleep(random_int(20, 60) * 1000 * min($try, 5));
+            }
+        }
         self::$pdo->exec("SET SESSION sql_mode='STRICT_TRANS_TABLES,NO_ZERO_DATE,NO_ZERO_IN_DATE,NO_ENGINE_SUBSTITUTION', time_zone='" . date('P') . "'");
         return self::$pdo;
     }
