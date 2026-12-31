@@ -1,7 +1,7 @@
 'use client'
 import 'swiper/css'
 import 'swiper/css/effect-fade'
-import { Children, useRef, useState, type ReactNode } from 'react'
+import { Children, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Autoplay, EffectFade, Keyboard } from 'swiper/modules'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import type { Swiper as Instance } from 'swiper'
@@ -14,6 +14,12 @@ export function Banners({ children, names, light, seconds = 0, fade = true }: { 
   const slides = Children.toArray(children), n = slides.length, time = useRef<HTMLDivElement>(null), sweep = useRef<SweepHandle>(null)
   const [swiper, setSwiper] = useState<Instance | null>(null), [at, setAt] = useState(0), [stopped, setStopped] = useState(!seconds)
   const begin = (s: Instance) => { setSwiper(s); if (seconds && (s.el.closest('.still') || matchMedia('(prefers-reduced-motion: reduce)').matches)) { s.autoplay.stop(); setStopped(true) } }
+  // The next banner's pictures come a little ahead of time, so that it does not open with an empty frame.
+  useEffect(() => {
+    if (!swiper) return
+    const wait = setTimeout(() => { for (const i of [at, (at + 1) % n]) swiper.slides[i]?.querySelectorAll('img').forEach((img) => { img.loading = 'eager' }) }, 1200)
+    return () => clearTimeout(wait)
+  }, [swiper, at, n])
   const toggle = () => { if (!swiper) return; if (stopped) swiper.autoplay.start(); else swiper.autoplay.stop(); setStopped(!stopped) }
   const round = 'grid size-11 cursor-pointer place-items-center rounded-full border border-current/35 text-strong backdrop-blur-sm transition-colors hover:border-flame hover:bg-flame hover:text-deep'
   return (
