@@ -46,7 +46,7 @@ const file = run(php, ['-r', "require 'src/bootstrap.php'; echo App\\Services\\B
 copyFileSync(file, path.join(out, '2-database.sql.gz')); rmSync(file)
 
 // 3. The website, without what "npm install" and the build make again.
-const web = path.join(root, 'web'), w = path.join(tmp, 'web'), skip = ['node_modules', '.env.local', 'tsconfig.tsbuildinfo', 'next-env.d.ts']
+const web = path.join(root, 'web'), w = path.join(tmp, 'web'), skip = ['node_modules', '.env.example', '.env.local', 'tsconfig.tsbuildinfo', 'next-env.d.ts']
 mkdirSync(w); for (const f of readdirSync(web)) if (!skip.includes(f) && !/^\.next/.test(f)) cpSync(path.join(web, f), path.join(w, f), { recursive: true })
 writeFileSync(path.join(w, '.env.production'), `SITE_URL=https://${domain}\nAPI_INTERNAL_URL=https://${apiHost}\nREVALIDATE_SECRET=${secret}\nNEXT_OUTPUT=standalone\n`)
 zip('3-website.zip', w)

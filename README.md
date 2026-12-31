@@ -133,7 +133,7 @@ rm 1-*.zip storage/backups/mj-move-1-000000.sql.gz
 
 **3. Website**
 
-Add website › Web app, address `manojjwala.com`, `3-website.zip` upload karein. Framework Next.js, Node.js 22 ya naya, build command `npm run build`. Baaki values `.env.production` mein pehle se hain.
+Add website › Web app, address `manojjwala.com`, `3-website.zip` upload karein. Framework Next.js, Node.js 22 ya naya, build command `npm run build`. Baaki values `.env.production` mein pehle se hain. Build webpack se hota hai (`next build --webpack`), kyunki Hostinger ke Linux par Turbopack nahi chalta.
 
 Code badalne par: naya package banayein aur `3-website.zip` ko "Reupload" karein. API ke liye sirf `src`, `config`, `bin`, `database` aur `public_html/index.php` badlein, phir `php bin/migrate.php` chalayein. Server ki `.env`, `storage` aur `public_html/media` ko na chhuyein, aur database dobara import na karein, warna live orders aur messages mit jaayenge.
 
