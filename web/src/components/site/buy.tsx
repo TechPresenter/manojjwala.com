@@ -6,7 +6,8 @@ import { BookOpen, Check, Minus, Plus, ShoppingCart, TabletSmartphone } from 'lu
 import type { Item } from '@/lib/types'
 import { cart, openCart } from '@/lib/cart'
 import { track } from '@/lib/client'
-import { forSale } from '@/lib/shop'
+import { gaEvent } from '@/lib/google'
+import { bookItem, forSale, worth } from '@/lib/shop'
 import { cn, money } from '@/lib/utils'
 import { Roll } from '../fx/roll'
 
@@ -19,7 +20,7 @@ export function BuyBox({ book, labels, max }: { book: Item; labels: Record<strin
   const [format, setFormat] = useState<'print' | 'ebook'>(print ? 'print' : 'ebook'); const [qty, setQty] = useState(1); const [added, setAdded] = useState(false), [times, setTimes] = useState(0)
   const router = useRouter()
   if (!print && !ebook) return null
-  const add = () => { cart.add(book.id, format, format === 'ebook' ? 1 : qty); setAdded(true); setTimes((n) => n + 1); track('add_to_cart', { label: `${book.title}${format === 'ebook' ? ' (eBook)' : ''}` }) }
+  const add = () => { cart.add(book.id, format, format === 'ebook' ? 1 : qty); setAdded(true); setTimes((n) => n + 1); track('add_to_cart', { label: `${book.title}${format === 'ebook' ? ' (eBook)' : ''}` }); const it = bookItem(book, format, format === 'ebook' ? 1 : qty); gaEvent('add_to_cart', { ...worth(it), items: [it] }) }
   const choices = [{ id: 'print' as const, on: print, name: 'Printed book', text: 'Sent to your address', now: book.sale_price || book.price, was: book.sale_price ? book.price : null, I: BookOpen }, { id: 'ebook' as const, on: ebook, name: 'eBook', text: 'Download after payment', now: book.ebook_sale_price || book.ebook_price, was: book.ebook_sale_price ? book.ebook_price : null, I: TabletSmartphone }].filter((c) => c.on)
   return (
     <div className="space-y-5">

@@ -1,5 +1,6 @@
 'use client'
 import { useCallback, useEffect, useRef } from 'react'
+import { gaEvent } from './google'
 
 export class ApiError extends Error { constructor(message: string, public status: number, public fields: Record<string, string> = {}) { super(message) } }
 export async function call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
@@ -25,6 +26,7 @@ export const onTrack = (f: (type: string, label: string) => void) => { watchers.
 export async function track(type: 'pageview' | 'add_to_cart' | 'search' | 'outbound' | 'contact_click' | 'share', data: Record<string, string | number | boolean> = {}): Promise<Watch | null> {
   if (window.top !== window || new URLSearchParams(location.search).has('preview')) return null
   watchers.forEach((f) => f(type, String(data.label ?? '')))
+  if (type === 'contact_click' || type === 'share') gaEvent(type, { method: String(data.label ?? '') })
   const body = JSON.stringify({ type, path: location.pathname, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, ...(isTeam() ? { staff: 1 } : {}), ...data })
   return fetch('/api/v1/public/collect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).then((r) => r.ok ? r.json() : null).then((j) => (j?.data as Watch) ?? null, () => null)
 }

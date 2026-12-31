@@ -7,12 +7,13 @@ const dev = process.env.NODE_ENV !== 'production'
 const pay = 'https://checkout.razorpay.com https://api.razorpay.com https://sdk.cashfree.com https://*.cashfree.com'
 export const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${dev ? "'unsafe-eval'" : ''} https://checkout.razorpay.com https://sdk.cashfree.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://challenges.cloudflare.com`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://i.ytimg.com https://www.googletagmanager.com https://*.google-analytics.com https://*.clarity.ms https://c.bing.com",
-  "font-src 'self' data:",
-  `connect-src 'self' ${dev ? 'ws:' : ''} https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com https://lumberjack.razorpay.com ${pay}`,
-  `frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com https://open.spotify.com https://challenges.cloudflare.com https://www.google.com https://maps.google.com ${pay}`,
+  `script-src 'self' 'unsafe-inline' ${dev ? "'unsafe-eval'" : ''} https://checkout.razorpay.com https://sdk.cashfree.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://challenges.cloudflare.com https://tagmanager.google.com`,
+  // The Google hosts here and under fonts, pictures and frames are for the preview window of Tag Manager.
+  "style-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://tagmanager.google.com https://fonts.googleapis.com",
+  "img-src 'self' data: blob: https://i.ytimg.com https://www.googletagmanager.com https://*.google-analytics.com https://*.clarity.ms https://c.bing.com https://ssl.gstatic.com https://www.gstatic.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  `connect-src 'self' ${dev ? 'ws:' : ''} https://*.google-analytics.com https://*.analytics.google.com https://analytics.google.com https://www.google.com https://www.googletagmanager.com https://*.clarity.ms https://c.bing.com https://lumberjack.razorpay.com ${pay}`,
+  `frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com https://open.spotify.com https://challenges.cloudflare.com https://www.google.com https://maps.google.com https://www.googletagmanager.com ${pay}`,
   "media-src 'self' https:", "object-src 'none'", "base-uri 'self'", `form-action 'self' ${pay}`, "frame-ancestors 'self'",
 ].join('; ')
 

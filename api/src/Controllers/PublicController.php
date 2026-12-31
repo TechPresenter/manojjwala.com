@@ -25,6 +25,7 @@ final class PublicController
         $out = [];
         foreach (Settings::schema() as $name => $def) if (!empty($def['public'])) $out[$name] = Settings::get($name);
         $out['spam'] = ['turnstile_site_key' => Settings::get('spam')['turnstile_site_key'] ?: null];
+        $out['seo']['og_share'] = ShareImage::cuts(['seo' => ['og_image' => $out['seo']['og_image'] ?? null]], 'articles');
         $out['menus'] = [];
         foreach (DB::all('SELECT location,items FROM menus') as $menu) $out['menus'][$menu['location']] = json_decode($menu['items'], true) ?: [];
         $out['popups'] = array_map(static fn($p) => ['body' => Html::clean((string) $p['body'])] + $p, DB::all("SELECT id,type,title,body,image,button_label,button_url,form_slug,trigger_type,trigger_value,frequency,show_on FROM popups WHERE status='published' AND deleted_at IS NULL AND (starts_at IS NULL OR starts_at<=NOW()) AND (ends_at IS NULL OR ends_at>=NOW()) ORDER BY id DESC"));
@@ -192,7 +193,7 @@ final class PublicController
     /** Every address that search engines may know, with its name, pictures and video. The sitemap, the page with all links and the guide for AI use it. */
     public static function sitemap(): array
     {
-        $urls = [];
+        $urls = []; $lists = []; $newest = [];
         DesignController::publishDue();
         $hidden = static function (array $seo, string $url): bool {
             // A page that names another one as the original does not belong in a sitemap.
@@ -204,6 +205,7 @@ final class PublicController
             if ($hidden($seo, $url)) continue;
             $blocks = DesignController::expand(json_decode((string) $p['blocks'], true) ?: []);
             $urls[] = ['url' => $url, 'updated_at' => $p['updated_at'], 'kind' => 'pages', 'title' => $p['title'], 'text' => $seo['description'] ?? '', 'date' => null, 'images' => self::pictures($blocks)];
+            if ($shown = self::lists($blocks)) $lists[array_key_last($urls)] = $shown;
         }
         foreach (Resources::all() as $name => $_) {
             $def = Resources::get($name);
@@ -214,11 +216,25 @@ final class PublicController
                 $url = str_replace('{slug}', $row['slug'], $def['path']);
                 if ($hidden(json_decode((string) $row['seo'], true) ?: [], $url)) continue;
                 preg_match_all('~<img\b[^>]*\bsrc="(/media/[^"]+)"~i', (string) $row['content'], $inside);
+                $newest[$name] = max($newest[$name] ?? '', $row['updated_at']);
                 $urls[] = ['url' => $url, 'updated_at' => $row['updated_at'], 'kind' => $name, 'title' => $row['title'], 'text' => (string) $row['excerpt'], 'date' => $name === 'books' ? null : $row[$day], 'images' => self::pictures([$row['cover'], $row['clipping'] ?? null, json_decode((string) ($row['gallery'] ?? ''), true) ?: [], $inside[1]])]
                     + (empty($row['embed_url']) ? [] : ['video' => ['embed_url' => $row['embed_url'], 'cover' => $row['cover'], 'duration' => $row['duration'], 'published_at' => $row['published_at']]]);
             }
         }
+        // A page that lists entries changes with them.
+        foreach ($lists as $n => $names) $urls[$n]['updated_at'] = max($urls[$n]['updated_at'], ...array_map(static fn($name) => $name === '*' ? max(['', ...$newest]) : $newest[$name] ?? '', $names));
         return $urls;
+    }
+
+    /** The kinds of entries the blocks of a page list. @return string[] */
+    private static function lists(array $blocks): array
+    {
+        $found = [];
+        foreach ($blocks as $b) {
+            $name = match ($b['type'] ?? '') { 'collection' => (string) ($b['props']['resource'] ?? ''), 'books', 'shop' => 'books', 'siteMap' => '*', default => '' };
+            $found = [...$found, ...($name === '' ? [] : [$name]), ...self::lists($b['children'] ?? [])];
+        }
+        return array_values(array_unique($found));
     }
 
     /** The pictures a page shows, without backgrounds. A gallery block brings the photographs it is set to. @return string[] */

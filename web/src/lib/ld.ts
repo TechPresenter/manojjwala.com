@@ -48,7 +48,7 @@ export function aboutLd({ seo, site, social, contact }: About, url: string, abso
   const same = [...new Set([...Object.values(social ?? {}).filter(Boolean), ...(seo.person_links ?? '').split(/\n|,(?=\s*https?:\/\/)/).map((x) => x.trim()).filter(http), ...ids.filter(http)])]
   const contactable = seo.person_contact && (contact?.email || contact?.phone)
   return {
-    '@type': person ? 'Person' : 'Organization', '@id': `${url}/#person`, name, alternateName: others.length > 1 ? others : others[0], url: `${url}/`, mainEntityOfPage: profile,
+    '@type': person ? 'Person' : 'Organization', '@id': `${url}/#person`, name, alternateName: others.length > 1 ? others : others[0], url: person ? profile : `${url}/`, mainEntityOfPage: profile,
     ...(person ? { jobTitle: job, image } : { logo: image, image }), description: personText(seo) || undefined, knowsAbout: some(topics),
     ...(person ? {
       // schema.org keeps the beginning of a profession in a role around it.

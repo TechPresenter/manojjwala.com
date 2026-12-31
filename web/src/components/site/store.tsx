@@ -7,8 +7,9 @@ import { ArrowRight, Check, CreditCard, Eye, FileDown, Grid2x2, Heart, Headset, 
 import type { Item, Site } from '@/lib/types'
 import { cart, openCart, useCart } from '@/lib/cart'
 import { track } from '@/lib/client'
+import { gaEvent } from '@/lib/google'
 import { recent, saved } from '@/lib/shelf'
-import { forSale } from '@/lib/shop'
+import { bookItem, firstFormat, forSale, worth } from '@/lib/shop'
 import { clip, cn, money } from '@/lib/utils'
 import { itemUrl } from '@/lib/urls'
 import { Recede } from '../fx/depth'
@@ -65,7 +66,7 @@ const Badge = ({ b, className }: { b: Book; className?: string }) => { const off
 /** What a visitor can do with a book right here: put it in the cart, change the count, or ask about it. */
 function Actions({ b, info, wide }: { b: Book; info: Info; wide?: boolean }) {
   const items = useCart(), router = useRouter(), sale = forSale(b), open = info.shop.enabled, format = sale.print ? 'print' as const : 'ebook' as const, line = items.find((x) => x.book_id === b.id && x.format === format), url = itemUrl('books', b)
-  const add = (f: 'print' | 'ebook') => { cart.add(b.id, f); track('add_to_cart', { label: `${b.title}${f === 'ebook' ? ' (eBook)' : ''}` }) }
+  const add = (f: 'print' | 'ebook') => { cart.add(b.id, f); track('add_to_cart', { label: `${b.title}${f === 'ebook' ? ' (eBook)' : ''}` }); const it = bookItem(b, f); gaEvent('add_to_cart', { ...worth(it), items: [it] }) }
   if (!open || (!sale.print && !sale.ebook)) { const s = stateOf(b); return s === 'gone' ? null : <Link href={`${url}#enquire`} className="btn btn-sm btn-outline w-full">{s === 'soon' ? 'Tell me when it is out' : info.labels.enquire}</Link> }
   return <div className="grid gap-2">
     {!line ? <div className={wide ? 'grid gap-2' : 'flex flex-wrap gap-2'}><button type="button" onClick={() => { add(format); openCart(b.id) }} aria-label={`${info.labels.add_to_cart}: ${b.title}`} className="btn btn-sm btn-flame flex-[1_1_8.5rem]"><ShoppingCart className="size-[1.1em]" aria-hidden />{info.labels.add_to_cart}</button><button type="button" onClick={() => { add(format); router.push('/checkout') }} aria-label={`${info.labels.buy_now}: ${b.title}`} className="btn btn-sm btn-outline flex-[1_1_6rem]">{info.labels.buy_now}</button></div>
@@ -126,6 +127,8 @@ export function Store({ data, info, options: o, editing }: { data: ShopData; inf
   const star = o.spotlight !== false && !active && !sort ? all.find((b) => b.id === Number(o.book_id)) ?? all.find((b) => b.featured && stateOf(b) === 'in') ?? null : null, quick = all.find((b) => b.id === view)
   const inCart = items.flatMap((x) => { const b = all.find((y) => y.id === x.book_id), p = b && (x.format === 'ebook' ? ebookPrice(b) : printPrice(b)); return p != null ? [{ n: x.qty, sum: p * x.qty }] : [] }), copies = inCart.reduce((n, x) => n + x.n, 0), sum = inCart.reduce((n, x) => n + x.sum, 0), bar = !editing && copies > 0
   useEffect(() => { document.documentElement.style.setProperty('--cart-bar', bar ? '4.6rem' : '0px'); return () => { document.documentElement.style.removeProperty('--cart-bar') } }, [bar])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!editing && list.length) gaEvent('view_item_list', { item_list_id: 'shop', item_list_name: 'Shop', items: list.slice(0, step).map((b, index) => ({ ...bookItem(b, firstFormat(b)), index })) }) }, [])
   if (!all.length) return <p className="t-lead border-t border-line pt-8">Books will appear here as soon as they are published.</p>
   const filters = <>
     <Options title="Category" name="category" hindi value={f.category} items={cats} onPick={(v) => put({ category: v })} />

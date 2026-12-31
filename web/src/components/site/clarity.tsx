@@ -16,6 +16,7 @@ export function Clarity({ id }: { id: string }) {
     if (w.clarity) return
     const queue: Queue = (...a) => { (queue.q ??= []).push(a) }
     w.clarity = queue
+    queue('consentv2', { ad_Storage: 'denied', analytics_Storage: 'granted' })
     const s = document.createElement('script'); s.async = true; s.src = `https://www.clarity.ms/tag/${encodeURIComponent(id)}`; document.head.append(s)
   }, [id, closed, path])
   return null

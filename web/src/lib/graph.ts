@@ -172,7 +172,9 @@ const flat = (blocks: Block[]): Block[] => blocks.flatMap((b) => [b, ...flat(b.c
 /** These do not say what a page is for. */
 const FRAME = ['pageHeader', 'heading', 'spacer', 'divider', 'columns', 'shared', undefined]
 const listed = (name: string, url: string, items: { name: string; path: string }[], total = items.length, before = 0): Node | null => items.length ? { '@type': 'ItemList', '@id': `${url}#list`, name, numberOfItems: total, itemListElement: items.map((i, n) => ({ '@type': 'ListItem', position: before + n + 1, name: i.name, url: absolute(i.path) })) } : null
-const photo = (i: Item): Node | undefined => picture(i.image, { name: i.title, caption: i.caption || altOf(i.image), contentLocation: i.location ? { '@type': 'Place', name: i.location } : undefined, dateCreated: i.taken_on, genre: i.category_name })
+const photo = (i: Item): Node | undefined => picture(i.image, { name: i.title, caption: i.caption || altOf(i.image), contentLocation: i.location ? { '@type': 'Place', name: i.location } : undefined, dateCreated: i.taken_on, genre: i.category_name,
+  // The terms say how the photographs may be used. Pages of newspapers belong to the papers.
+  ...(i.category_slug === 'in-print' ? {} : { license: absolute('/terms'), acquireLicensePage: absolute('/contact') }) })
 
 /** Rules and policies are written in English. A page that shows entries of the library is never only English. */
 export function pageLang(page: Page, data: Record<string, unknown>) {

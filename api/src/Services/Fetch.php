@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Core\Env;
+use App\Core\{Env, HttpClient};
 
 /** Reads pages: many of our own at once, or one of another website without ever reaching into the server's own network. */
 final class Fetch
@@ -68,7 +68,7 @@ final class Fetch
         $all = curl_multi_init(); $handles = []; $heads = [];
         foreach ($paths as $path) {
             $heads[$path] = [];
-            $handles[$path] = self::curl(self::inside() . self::encode($path), $timeout, [CURLOPT_HTTPHEADER => ['Accept: text/html'], CURLOPT_HEADERFUNCTION => static function ($_, string $line) use (&$heads, $path) { if (str_contains($line, ':')) { [$k, $v] = explode(':', $line, 2); $heads[$path][strtolower(trim($k))] = trim($v); } return strlen($line); }]);
+            $handles[$path] = self::curl(self::inside() . self::encode($path), $timeout, HttpClient::near(self::inside()) + [CURLOPT_HTTPHEADER => ['Accept: text/html'], CURLOPT_HEADERFUNCTION => static function ($_, string $line) use (&$heads, $path) { if (str_contains($line, ':')) { [$k, $v] = explode(':', $line, 2); $heads[$path][strtolower(trim($k))] = trim($v); } return strlen($line); }]);
             curl_multi_add_handle($all, $handles[$path]);
         }
         do { $state = curl_multi_exec($all, $running); if ($running) curl_multi_select($all, 1.0); } while ($running && $state === CURLM_OK);

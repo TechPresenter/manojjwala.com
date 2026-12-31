@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
-import { visitor } from '@/lib/visitor'
+import { viaCloudflare, visitor } from '@/lib/visitor'
 
 const API = (process.env.API_INTERNAL_URL || 'http://127.0.0.1:8088') + '/api/v1'
 type Rule = { from_path: string; to_url: string; code: number }
@@ -17,7 +17,7 @@ async function state() {
 export async function proxy(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl
   if (pathname.startsWith('/api/v1/')) {
-    const headers = new Headers(req.headers); for (const name of ['x-website-key', 'x-visitor-ip']) headers.delete(name)
+    const headers = new Headers(req.headers); for (const name of ['x-website-key', 'x-visitor-ip', 'cf-connecting-ip', ...(viaCloudflare(req.headers) ? [] : ['cf-ipcountry'])]) headers.delete(name)
     for (const [name, value] of Object.entries(visitor(req.headers))) headers.set(name, value)
     return NextResponse.next({ request: { headers } })
   }

@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Check, Copy } from 'lucide-react'
 import type { Method, PayStart, Policy, Site } from '@/lib/types'
 import { publicPost, useTicket } from '@/lib/client'
+import { gaEvent } from '@/lib/google'
 import { pay } from '@/lib/pay'
 import { cn, money } from '@/lib/utils'
 import { Agree } from './agree'
@@ -34,7 +35,8 @@ export function DonateForm({ donate, methods, siteName, siteKey, policies }: { d
     send.run(async () => {
       const r = await publicPost<{ number: string; token: string; payment?: PayStart }>('/public/donate', { ...f, amount: value, method, is_anonymous: !!f.is_anonymous, ticket: await ticket(), turnstile: token })
       // Whatever happens in the payment window, the next page knows the reference and asks the bank.
-      if (r.payment) await pay(r.payment, `Contribution ${r.number}`, siteName).catch(() => {})
+      const paid = r.payment ? await pay(r.payment, `Contribution ${r.number}`, siteName).catch(() => false) : true
+      if (paid) gaEvent('donate', { transaction_id: r.number, currency: 'INR', value, method })
       // Opened anew, so no statistics script sees the personal link.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       location.assign(`/donate/thank-you/${r.number}?token=${r.token}${r.payment?.gateway === 'cashfree' ? `&cf=${encodeURIComponent(r.payment.order_id)}` : ''}`)

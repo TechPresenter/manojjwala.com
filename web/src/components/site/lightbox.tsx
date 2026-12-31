@@ -78,7 +78,7 @@ export function PhotoWall({ items, facets, filters }: { items: Item[]; facets?: 
         return (
           <li key={item.id} className="relative mb-2.5 aspect-(--ratio) break-inside-avoid @2xl:mb-0 @2xl:aspect-auto @2xl:h-64 @5xl:h-72" style={{ '--ratio': ratio, flexGrow: ratio, flexBasis: `calc(${ratio} * 11.5rem)` } as React.CSSProperties}>
             <button type="button" onClick={() => setIndex(i)} className="group block h-full w-full cursor-zoom-in overflow-hidden rounded-site bg-navy" aria-label={`Open: ${item.title}`}>
-              <Img src={item.image} alt={item.title} sizes="(max-width: 700px) 46vw, 560px" fit="cover" pos="50% 25%" className="transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
+              <Img src={item.image} alt={item.alt || item.title} sizes="(max-width: 700px) 46vw, 560px" fit="cover" pos="50% 25%" className="transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
               <span lang="hi" className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-deep/85 to-transparent px-3.5 pt-10 pb-2.5 text-left text-[.88em] text-cream opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{item.title}</span>
             </button>
           </li>

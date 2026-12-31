@@ -6,6 +6,8 @@ import { Lock } from 'lucide-react'
 import type { PayStart, Policy, Site } from '@/lib/types'
 import { ApiError, publicPost } from '@/lib/client'
 import { cart, useCart } from '@/lib/cart'
+import { gaEvent } from '@/lib/google'
+import { lineItem } from '@/lib/shop'
 import { pay } from '@/lib/pay'
 import { STATES } from '@/lib/states'
 import { cn, money } from '@/lib/utils'
@@ -42,11 +44,12 @@ export function CheckoutView({ shop, siteName, policies }: { shop: Site['shop'];
   return ready ? <Checkout shop={shop} siteName={siteName} policies={policies} /> : <Outline />
 }
 function Checkout({ shop, siteName, policies }: { shop: Site['shop']; siteName: string; policies?: Policy[] }) {
-  const items = useCart(), router = useRouter(), send = useSend(), form = useRef<HTMLFormElement>(null)
+  const items = useCart(), send = useSend(), form = useRef<HTMLFormElement>(null), begun = useRef(false)
   const [p, setP] = useState<Person>(() => { try { return { ...BLANK, ...JSON.parse(sessionStorage.getItem(DRAFT) ?? '{}') } } catch { return BLANK } })
   const [method, setMethod] = useState(''); const [coupon, setCoupon] = useState(saved); const [going, setGoing] = useState(false), [round, setRound] = useState(0)
   const { quote: q, error, busy } = useQuote(items, { coupon, state: p.state, pincode: p.pincode.length === 6 ? p.pincode : '', email: /\S+@\S+\.\S+/.test(p.email) ? p.email : '', method }, round)
   useEffect(() => { try { sessionStorage.setItem(DRAFT, JSON.stringify(p)) } catch {} }, [p])
+  useEffect(() => { if (q?.lines.length && !begun.current) { begun.current = true; gaEvent('begin_checkout', { currency: 'INR', value: q.subtotal - q.discount, ...(q.coupon ? { coupon: q.coupon } : {}), items: q.lines.map(lineItem) }) } }, [q])
   if (going) return <p className="border-t border-line pt-8" role="status">Opening your order…</p>
   if (!items.length) return <Empty />
   if (!q) return error ? <Again error={error} onClick={() => setRound((n) => n + 1)} /> : <Outline />
@@ -66,8 +69,11 @@ function Checkout({ shop, siteName, policies }: { shop: Site['shop']; siteName: 
       catch (x) { if (x instanceof ApiError && x.status !== 0) settled(); if (x instanceof ApiError && (x.status === 409 || x.fields?.coupon || x.fields?.method)) setRound((n) => n + 1); if (x instanceof ApiError && x.status !== 0) requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid=true]')?.focus()); throw x }
       setGoing(true); settled(); cart.clear(); save('')
       try { sessionStorage.removeItem(DRAFT) } catch {}
-      if (r.payment) await pay(r.payment, `Order ${r.number}`, siteName).catch(() => {})
-      router.push(`/order/${encodeURIComponent(r.number)}?token=${r.token}`)
+      const paid = r.payment ? await pay(r.payment, `Order ${r.number}`, siteName).catch(() => false) : true
+      if (paid) gaEvent('purchase', { transaction_id: r.number, currency: 'INR', value: q.subtotal - q.discount, shipping: q.shipping, ...(q.coupon ? { coupon: q.coupon } : {}), items: q.lines.map(lineItem) })
+      // Opened anew, so no statistics script sees the personal link.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      location.assign(`/order/${encodeURIComponent(r.number)}?token=${r.token}`)
     })
   }
   return (

@@ -48,7 +48,7 @@ const Hint = ({ env, children }: { env: Env; children: ReactNode }) => env.editi
 const dark = (b: Block) => ['navy', 'deep'].includes(b.style?.bg ?? 'navy') && !b.style?.x?.back?.kind
 const HeroText = ({ p, center }: { p: Props; center?: boolean }) => <>
           <p lang="hi" className={cn('rise flex items-center gap-3 font-heading text-[1.1em] text-mark', center && 'justify-center')}><Nib className="h-7 w-5 shrink-0 text-flame" />{p.kicker}</p>
-          <h1 lang="hi" className="t-display mt-5"><span className="rise block"><Words>{p.title}</Words></span>{p.title_accent && <span className="rise block text-flame [animation-delay:.12s]"><Words>{p.title_accent}</Words></span>}</h1>
+          <h1 lang="hi" className="t-display mt-5"><span className="rise block"><Words>{p.title}</Words></span>{' '}{p.title_accent && <span className="rise block text-flame [animation-delay:.12s]"><Words>{p.title_accent}</Words></span>}</h1>
           <p lang="hi" className={cn('t-lead mt-5 max-w-[44ch]', center && 'mx-auto')}>{p.text}</p>
           <Buttons items={p.buttons} className={cn('mt-8', center && 'justify-center')} />
 </>
@@ -85,7 +85,7 @@ export const SlideView = ({ s, first, bar }: { s: Slide; first?: boolean; bar?: 
   const words = (
     <div className={cn('slide-in relative z-[1]', s.effect && s.effect !== 'none' && `slide-${s.effect}`, center && 'mx-auto text-center', right && '@3xl:ml-auto @3xl:text-right', !framed && 'w-full', beside && !framed && '@3xl:max-w-[54%]')}>
       {s.kicker && <p lang="hi" className={cn('flex items-center gap-2.5 font-heading leading-snug text-mark @3xl:text-[1.08em]', center && 'justify-center', right && '@3xl:justify-end')}><Nib className="h-6 w-4 shrink-0 text-flame" />{s.kicker}</p>}
-      {(s.title || s.title_accent) && <H lang="hi" className={cn('t-slide mt-3 @3xl:mt-4', long && 'long')}>{s.title && <span className="block"><Words>{s.title}</Words></span>}{s.title_accent && <span className={cn('block', light ? 'text-mark' : 'text-flame')}><Words>{s.title_accent}</Words></span>}</H>}
+      {(s.title || s.title_accent) && <H lang="hi" className={cn('t-slide mt-3 @3xl:mt-4', long && 'long')}>{s.title && <span className="block"><Words>{s.title}</Words></span>}{' '}{s.title_accent && <span className={cn('block', light ? 'text-mark' : 'text-flame')}><Words>{s.title_accent}</Words></span>}</H>}
       {s.text && <p lang="hi" className={cn('mt-3 max-w-[46ch] leading-[1.65] @3xl:mt-4 @3xl:text-[1.12em]', center && 'mx-auto', right && '@3xl:ml-auto')}>{s.text}</p>}
       <Buttons items={s.buttons} className={cn('mt-5 @max-lg:gap-2.5 @3xl:mt-7 @max-lg:[&_.btn]:min-h-[2.7rem]! @max-lg:[&_.btn]:gap-1.5! @max-lg:[&_.btn]:px-3.5! @max-lg:[&_.btn]:text-[.9em]!', center && 'justify-center', right && '@3xl:justify-end')} />
     </div>
@@ -216,7 +216,7 @@ const Books: View = ({ block, props: p, data, env }) => {
   return <Frame style={block.style} className="overflow-hidden"><BookShelf items={items} labels={env.site.labels} open={env.site.shop.enabled} kicker={p.kicker} title={p.title} text={p.text} linkLabel={p.link_label} linkUrl={p.link_url} grid={p.layout === 'grid'} /></Frame>
 }
 const Shop: View = ({ block, props: p, data, env }) => <Frame style={block.style}><Head p={p} list="Books" />{data ? <Store data={data as ShopData} info={{ labels: env.site.labels, shop: env.site.shop, contact: env.site.contact }} options={p} editing={env.editing} /> : <Hint env={env}>The books could not be loaded.</Hint>}</Frame>
-const Gallery: View = ({ block, props: p, data }) => { const { items = [], facets } = (data ?? {}) as { items?: Item[]; facets?: Facets }; return <Frame style={block.style}><Head p={p} /><PhotoWall items={items} facets={facets} filters={!!p.show_filters} /></Frame> }
+const Gallery: View = ({ block, props: p, data }) => { const { items = [], facets } = (data ?? {}) as { items?: Item[]; facets?: Facets }; return <Frame style={block.style}><Head p={p} /><PhotoWall items={items.map((i) => ({ ...i, alt: altOf(i.image) }))} facets={facets} filters={!!p.show_filters} /></Frame> }
 
 const Timeline: View = ({ block, props: p, data }) => (
   <Frame style={block.style}><Head p={p} /><InkLine className="relative"><span className="absolute top-2 bottom-2 left-[.45rem] w-px bg-line @3xl:left-[13.45rem]" /><span className="ink absolute top-2 bottom-2 left-[calc(.45rem-1px)] w-[3px] origin-top bg-flame @3xl:left-[calc(13.45rem-1px)]" />

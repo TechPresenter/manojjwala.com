@@ -15,7 +15,7 @@ export function meta(site: Site, p: Input): Metadata {
   const pattern = (site.seo.title_patterns || {})[kind.length > 1 ? kind[0] : 'pages'] || site.seo.title_template || '%s | ' + site.site.name
   const title = s.title || (home ? site.seo.home_title || site.site.name : pattern.replace('%s', () => p.title))
   const description = s.description || clip(stripHtml(p.description), 158) || site.seo.description
-  const source = s.og_image || p.image || site.seo.og_image, wide = i?.share?.wide, size = wide ?? imageSize(source), image = absolute(wide?.url ?? source)
+  const source = s.og_image || p.image || site.seo.og_image, wide = i?.share?.wide ?? (source === site.seo.og_image ? site.seo.og_share?.wide : undefined), size = wide ?? imageSize(source), image = absolute(wide?.url ?? source)
   const picture = image ? { url: image, ...(size ? { width: size.width, height: size.height } : {}), alt: altOf(source) } : null
   const shared = { title: s.og_title || title, description: s.og_description || description, ...(picture ? { images: [picture] } : {}) }
   const canonical = s.canonical ? absolute(s.canonical) : absolute(p.path)

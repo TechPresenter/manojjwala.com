@@ -67,7 +67,7 @@ final class SecurityController
         $ip = $r->str('ip', 45);
         if (!filter_var($ip, FILTER_VALIDATE_IP)) throw new HttpError(422, 'Please check the highlighted fields.', ['ip' => 'Enter an IP address, for example 203.0.113.7.']);
         if ($ip === Request::ip()) throw new HttpError(422, 'Please check the highlighted fields.', ['ip' => 'This is your own address. Blocking it would lock you out.']);
-        if (!Firewall::mayBlock($ip)) throw new HttpError(422, 'Please check the highlighted fields.', ['ip' => 'This is the address of the server itself.']);
+        if (!Firewall::mayBlock($ip)) throw new HttpError(422, 'Please check the highlighted fields.', ['ip' => 'This is the address of the server itself, or one that Cloudflare shares among many visitors.']);
         $hours = (int) $r->input('hours', 0);
         Firewall::block($ip, $r->str('reason', 190) ?: 'Blocked by hand', $hours > 0 ? $hours : null, Auth::user()['name']);
         Audit::log('security.block', 'security', null, "Blocked $ip");

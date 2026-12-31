@@ -28,6 +28,7 @@ use App\Core\DB;
 use App\Core\Env;
 use App\Services\MediaStore;
 use App\Services\Migrator;
+use App\Services\Texts;
 
 $name = Env::require('DB_NAME');
 $server = new PDO(sprintf('mysql:host=%s;port=%s;charset=utf8mb4', Env::get('DB_HOST'), Env::get('DB_PORT')), Env::get('DB_USER'), Env::get('DB_PASS', ''), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
@@ -96,4 +97,5 @@ DB::tx(static function () use ($seed, $json) {
         DB::insert('pages', ['title' => $page['title'], 'slug' => $page['slug'], 'status' => $status, 'blocks' => $json($page['blocks']), 'seo' => $json((object) $page['seo']), 'is_system' => 1, 'published_at' => $status === 'published' ? date('Y-m-d H:i:s') : null]);
     }
 });
+Texts::apply();
 echo "Content added: " . implode(', ', array_map(static fn($k) => count($seed[$k]) . " $k", ['pages', 'books', 'articles', 'news', 'events', 'photos', 'timeline'])) . "\nDone.\n";

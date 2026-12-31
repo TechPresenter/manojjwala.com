@@ -8,8 +8,9 @@ import type { Swiper as Instance } from 'swiper'
 import { ArrowLeft, ArrowRight, Check, ShoppingCart } from 'lucide-react'
 import type { Item } from '@/lib/types'
 import { cart, openCart, useCart } from '@/lib/cart'
-import { forSale } from '@/lib/shop'
 import { track } from '@/lib/client'
+import { gaEvent } from '@/lib/google'
+import { bookItem, forSale, worth } from '@/lib/shop'
 import { itemUrl } from '@/lib/urls'
 import { cn } from '@/lib/utils'
 import { BookCover, Price } from './cards'
@@ -22,7 +23,7 @@ function Buy({ b, labels, open }: { b: Item; labels: Labels; open: boolean }) {
   const round = 'relative z-10 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full transition-[transform,background-color,box-shadow] duration-300 hover:scale-110'
   if (open && (sale.print || sale.ebook)) return inside
     ? <Link href="/cart" aria-label={`${b.title} is in your cart. View cart`} title="View cart" className={cn(round, 'bg-[#1c7c44] text-white')}><Check className="size-5" aria-hidden /></Link>
-    : <button type="button" onClick={() => { cart.add(b.id, format); openCart(b.id); track('add_to_cart', { label: b.title }) }} aria-label={`${labels.add_to_cart}: ${b.title}`} title={labels.add_to_cart} className={cn(round, 'bg-flame text-deep shadow-[0_10px_20px_-10px_var(--c-flame)]')}><ShoppingCart className="size-5" aria-hidden /></button>
+    : <button type="button" onClick={() => { cart.add(b.id, format); openCart(b.id); track('add_to_cart', { label: b.title }); const it = bookItem(b, format); gaEvent('add_to_cart', { ...worth(it), items: [it] }) }} aria-label={`${labels.add_to_cart}: ${b.title}`} title={labels.add_to_cart} className={cn(round, 'bg-flame text-deep shadow-[0_10px_20px_-10px_var(--c-flame)]')}><ShoppingCart className="size-5" aria-hidden /></button>
   return b.availability === 'out_of_print' ? null : <Link href={`${url}#enquire`} aria-label={`${soon ? 'Tell me when it is out' : labels.enquire}: ${b.title}`} className="relative z-10 inline-flex min-h-10 items-center rounded-full border border-line px-4 text-[.9em] font-semibold text-strong transition-colors hover:border-flame hover:bg-flame hover:text-deep">{soon ? 'Tell me' : 'Enquire'}</Link>
 }
 /** A book standing in its own light: it turns to the reader under the pointer. */

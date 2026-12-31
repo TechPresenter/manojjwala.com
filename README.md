@@ -89,7 +89,7 @@ server {
 }
 ```
 
-`www` ko isi domain par redirect karein. Website visitor ka IP khud API ko batati hai. Cloudflare ya koi aur proxy nginx ke aage ho to website ki env mein `PROXY_HOPS=1` likhein, warna har visitor proxy ke pate ka dikhega. Cloudflare mein `/api/*` aur `/admin*` ko cache na karein, aur "Bot Fight Mode" se `/api/v1/webhooks/*` ko bahar rakhein.
+`www` ko isi domain par redirect karein. Website visitor ka IP khud API ko batati hai. Cloudflare aage ho to website use khud pehchaan leti hai; koi aur proxy nginx ke aage ho to website ki env mein `PROXY_HOPS=1` likhein, warna har visitor proxy ke pate ka dikhega. Cloudflare mein `/api/*` aur `/admin*` ko cache na karein, "Bot Fight Mode" band rakhein (free plan mein payment ke webhooks ko usse bahar nahi rakha ja sakta), `api` ka record "DNS only" rakhein, aur `api/.env` mein `WEB_INTERNAL_IP` par server ka IP likhein.
 
 **4. Cron job, har 10 minute**
 
@@ -148,7 +148,7 @@ cd api && php bin/migrate.php
 cd ../web && npm ci && npm run build
 ```
 
-`migrate.php` pehle backup banata hai, phir sirf naye badlav lagata hai. Uske baad website restart karein.
+`migrate.php` pehle backup banata hai, phir sirf naye badlav lagata hai. Kabhi update ke saath behtar texts bhi aate hain (`api/database/texts`): `php bin/texts.php --try` dikhata hai kya badlega, `php bin/texts.php` laga deta hai. Jo text aapne admin mein khud badla hai, use ye nahi chhedta. Uske baad website restart karein.
 
 ## Pehli baar kya bharna hai
 

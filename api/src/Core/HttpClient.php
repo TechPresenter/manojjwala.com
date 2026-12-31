@@ -11,8 +11,8 @@ final class HttpClient
         $curl = curl_init($url);
         $options = [
             CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CONNECTTIMEOUT => min(8, $timeout),
-            CURLOPT_HTTPHEADER => ['Accept: application/json', ...$headers], CURLOPT_FOLLOWLOCATION => false,
-        ];
+            CURLOPT_HTTPHEADER => ['Accept: application/json', ...$headers], CURLOPT_FOLLOWLOCATION => false, CURLOPT_USERAGENT => 'ManojJwalaWebsite/1.0',
+        ] + self::near($url);
         if ($payload !== null) {
             $options[CURLOPT_POSTFIELDS] = json_encode($payload, JSON_UNESCAPED_UNICODE);
             $options[CURLOPT_HTTPHEADER][] = 'Content-Type: application/json';
@@ -28,5 +28,13 @@ final class HttpClient
             return ['status' => 0, 'body' => [], 'raw' => ''];
         }
         return ['status' => $status, 'body' => json_decode($raw, true) ?: [], 'raw' => $raw];
+    }
+
+    /** WEB_INTERNAL_IP: our own website is asked on the server itself, past a CDN such as Cloudflare in front of it. Name and certificate stay the same. */
+    public static function near(string $url): array
+    {
+        $ip = trim((string) Env::get('WEB_INTERNAL_IP', '')); $at = parse_url($url) ?: []; $host = $at['host'] ?? '';
+        if ($ip === '' || $host === '' || $host !== parse_url((string) Env::get('WEB_INTERNAL_URL', ''), PHP_URL_HOST)) return [];
+        return [CURLOPT_RESOLVE => ["$host:" . ($at['port'] ?? (($at['scheme'] ?? '') === 'http' ? 80 : 443)) . ":$ip"]];
     }
 }

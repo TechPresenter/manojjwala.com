@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { CircleCheck, LoaderCircle } from 'lucide-react'
 import type { FormDef, FormField } from '@/lib/types'
 import { ApiError, loadScript, publicGet, publicPost, useTicket } from '@/lib/client'
+import { gaEvent } from '@/lib/google'
 import { cn } from '@/lib/utils'
 import { PhoneInput } from './phone'
 
@@ -22,7 +23,13 @@ export const Trap = () => <div className="absolute -left-[9999px]" aria-hidden><
 declare global { interface Window { turnstile?: { render: (el: HTMLElement, o: Record<string, unknown>) => string; reset: (id?: string) => void } } }
 export function Turnstile({ siteKey, onToken }: { siteKey?: string | null; onToken: (t: string) => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => { if (siteKey) loadScript('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit').then(() => { if (ref.current && !ref.current.childElementCount) window.turnstile?.render(ref.current, { sitekey: siteKey, callback: onToken }) }).catch(() => {}) }, [siteKey, onToken])
+  // The footer has a form on every page, so the check is fetched only when somebody starts to fill one in.
+  useEffect(() => {
+    const form = ref.current?.closest('form'); if (!siteKey || !form) return
+    const start = () => { loadScript('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit').then(() => { if (ref.current && !ref.current.childElementCount) window.turnstile?.render(ref.current, { sitekey: siteKey, callback: onToken }) }).catch(() => {}) }
+    if (form.contains(document.activeElement)) { start(); return }
+    form.addEventListener('focusin', start, { once: true }); return () => form.removeEventListener('focusin', start)
+  }, [siteKey, onToken])
   return siteKey ? <div ref={ref} /> : null
 }
 
@@ -51,7 +58,7 @@ export function SiteForm({ form: given, slug, preset, siteKey, compact }: { form
     e.preventDefault()
     const el = e.currentTarget, values = Object.fromEntries(new FormData(el)) as Record<string, string>
     const { website_url, ...data } = values
-    send.run(async () => { const r = await publicPost<{ message: string }>(`/public/forms/${form.slug}`, { data, website_url, ticket: await ticket(), turnstile: token, page: location.pathname }); el.reset(); return r.message })
+    send.run(async () => { const r = await publicPost<{ message: string }>(`/public/forms/${form.slug}`, { data, website_url, ticket: await ticket(), turnstile: token, page: location.pathname }); el.reset(); gaEvent('generate_lead', { lead_source: form.slug }); return r.message })
   }
   if (send.done) return <p role="status" className="flex items-start gap-3 rounded-site border border-line bg-surface p-6 text-[1.08em]"><CircleCheck className="mt-0.5 size-6 shrink-0 text-flame" aria-hidden />{send.done}</p>
   return (
@@ -76,7 +83,7 @@ export function NewsletterForm({ source, siteKey, label = 'Subscribe' }: { sourc
   const ticket = useTicket(); const send = useSend(); const [token, setToken] = useState(''); const id = useId()
   if (send.done) return <p role="status" className="flex items-center gap-2.5 text-[1.05em]"><CircleCheck className="size-5 text-flame" aria-hidden />{send.done}</p>
   return (
-    <form noValidate className="relative" onSubmit={(e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.currentTarget)); send.run(async () => (await publicPost<{ message: string }>('/public/subscribe', { ...v, source, turnstile: token, ticket: await ticket() })).message) }}>
+    <form noValidate className="relative" onSubmit={(e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.currentTarget)); send.run(async () => { const r = await publicPost<{ message: string }>('/public/subscribe', { ...v, source, turnstile: token, ticket: await ticket() }); gaEvent('sign_up', { method: 'newsletter' }); return r.message }) }}>
       <div className="flex flex-col gap-2.5 @md:flex-row">
         <label htmlFor={id} className="sr-only">Email address</label>
         <input id={id} type="email" name="email" autoComplete="email" placeholder="Your email address" className="field min-w-0 flex-1" aria-invalid={send.fields.email ? true : undefined} />
