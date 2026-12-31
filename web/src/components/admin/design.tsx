@@ -1,0 +1,110 @@
+'use client'
+import { useId, useState } from 'react'
+import { toast } from 'sonner'
+import { DndContext, closestCenter } from '@dnd-kit/core'
+import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { ChevronDown, Plus, Trash2 } from 'lucide-react'
+import type { Floating, FloatButton, FooterSettings, HeaderSettings, Item, MenuItem as Entry, Paged, Site, Theme } from '@/lib/types'
+import { fail, put, reload, useApi, type FieldDef } from '@/lib/admin'
+import { cn } from '@/lib/utils'
+import { FLOAT_KINDS, floatUrl } from '@/components/site/bars'
+import { SiteHeader, type Features } from '@/components/site/header'
+import { SiteFooter } from '@/components/site/footer'
+import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/controls'
+import { Skeleton } from '@/components/ui/display'
+import { Input, NativeSelect } from '@/components/ui/input'
+import { Field, IconPicker, Repeater, Row, SortRow, useDrag } from './fields'
+import { ImageField } from './media'
+import { PhoneInput } from './phone'
+import { useSite } from './canvas'
+import { Choose, Fold, Paint, Range } from './kit'
+import { useWarn } from './settings'
+import { PageTitle } from './shell'
+import { PagePick, PagePreview, Split, useDesk } from './design/kit'
+import { ArticleEditor } from './design/article'
+import { CartEditor } from './design/cart'
+import { ThemeEditor } from './design/theme'
+
+export const DESIGN = {
+  theme: ['Theme & style', 'Choose a look, then change any part of it. The website changes when you publish.'], brand: ['Logo & brand', 'Logos for light and dark backgrounds, the emblem and the browser icon.'], header: ['Header', 'The top of every page.'],
+  menus: ['Menus', 'Drag to reorder. Links below an entry open as a mega menu.'], footer: ['Footer', 'The bottom of every page.'], article: ['Article page', 'How one article looks: contents, reading tools, sharing, questions and author. News items use it too.'], cart: ['Cart', 'Let the cart open at the side of the page, or as a page of its own.'], buttons: ['Search & buttons', 'Where the search stands, floating contact buttons, and quick links on phones.'],
+} as const
+export function DesignScreen({ tab }: { tab: keyof typeof DESIGN }) {
+  const site = useSite(), books = useApi<Paged<Item>>('/public/content/books?per_page=6').data?.items ?? [], articles = useApi<Paged<Item>>('/public/content/articles?per_page=4').data?.items ?? [], events = useApi<Paged<Item>>('/public/content/events?per_page=2').data?.items ?? []
+  const f: Features = { books, articles, events }, E = { theme: ThemeEditor, brand: BrandEditor, header: HeaderEditor, menus: MenusEditor, footer: FooterEditor, article: ArticleEditor, cart: CartEditor, buttons: ButtonsEditor }[tab]
+  return <><PageTitle title={DESIGN[tab][0]} text={DESIGN[tab][1]} />{site ? <E site={site} features={f} /> : <Skeleton className="h-[60vh]" />}</>
+}
+type P = { site: Site; features: Features }
+const Sw = ({ label, on, onChange, help }: { label: string; on: boolean; onChange: (v: boolean) => void; help?: string }) => <Field def={{ type: 'bool', label, help }} value={on} onChange={(v) => onChange(!!v)} />
+
+function BrandEditor({ site, features }: P) {
+  const g = useDesk<Theme>('theme'), t = g.value
+  if (!t) return <Skeleton className="h-96" />
+  const pic = (k: 'logo_dark' | 'logo_light' | 'logo_mark' | 'favicon', label: string, help: string, dark?: boolean) => <Row label={label} help={help}>{() => <div className={dark ? '[&_img]:bg-[#00204C]' : ''}><ImageField compact={k === 'logo_mark' || k === 'favicon'} label={label} value={t[k]} onChange={(v) => g.set(k, v ?? '')} /></div>}</Row>
+  const now = { ...site, theme: t }
+  return <Split desk={g.desk} theme={t} form={<>{pic('logo_dark', 'Logo on light backgrounds', 'Used in the header.')}{pic('logo_light', 'Logo on dark backgrounds', 'Used in the footer and in a dark header.', true)}{pic('logo_mark', 'Emblem', 'The mark without the name.', true)}{pic('favicon', 'Browser icon', 'Square, at least 512 pixels.')}</>}
+    preview={<div inert><div className="flex items-center gap-2 bg-[#dfe4eb] px-3 pt-3 [font-family:Inter,sans-serif] text-[13px] text-[#333]"><span className="flex max-w-60 items-center gap-2 rounded-t-lg bg-white px-3 py-2">{t.favicon && <img src={t.favicon} alt="" className="size-4" />}<span className="truncate">{site.site.name}</span></span></div><SiteHeader preview site={now} menu={site.menus.main ?? []} features={features} /><div data-tone="light" className="grid grid-cols-2 gap-6 bg-paper p-10"><div className="grid min-h-40 place-items-center rounded-site border border-line bg-white p-6">{t.logo_dark && <img src={t.logo_dark} alt="" className="max-h-28" />}</div><div className="grid min-h-40 place-items-center rounded-site bg-navy p-6">{(t.logo_mark || t.logo_light) && <img src={t.logo_mark || t.logo_light} alt="" className="max-h-28" />}</div></div><SiteFooter site={now} menus={site.menus} books={features.books} articles={features.articles} /></div>} />
+}
+function HeaderEditor({ site, features }: P) {
+  const g = useDesk<HeaderSettings>('header'), h = g.value
+  if (!h) return <Skeleton className="h-96" />
+  return <Split flush desk={g.desk} theme={site.theme} form={<>
+    <Fold title="Layout" open><Choose label="Arrangement" value={h.layout} options={{ classic: 'In one row', centered: 'Logo centred', minimal: 'Logo and button' }} onChange={(v) => g.set('layout', v ?? 'classic')} /><Range label="Logo height" min={32} max={140} unit="px" value={h.logo_height} onChange={(v) => g.set('logo_height', v ?? 64)} /><Choose label="Background" value={h.tone ?? 'paper'} options={{ paper: 'Paper', cream: 'Cream', navy: 'Navy' }} onChange={(v) => g.set('tone', v ?? 'paper')} /><Sw label="Line below" on={h.line !== false} onChange={(v) => g.set('line', v)} /><Sw label="Stay at the top while scrolling" on={h.sticky} onChange={(v) => g.set('sticky', v)} />{h.sticky && <Sw label="Get lower while scrolling" on={h.shrink !== false} onChange={(v) => g.set('shrink', v)} />}</Fold>
+    <Fold title="Menu style" open><Choose label="The open page is shown by" value={h.menu_style ?? 'line'} options={{ line: 'A line', pill: 'A pill', plain: 'Its colour' }} onChange={(v) => g.set('menu_style', v ?? 'line')} /><Range label="Text size" min={80} max={130} step={5} unit="%" value={h.menu_size ?? 100} onChange={(v) => g.set('menu_size', v ?? 100)} /><Sw label="Capital letters" on={!!h.menu_caps} onChange={(v) => g.set('menu_caps', v)} /></Fold>
+    <Fold title="Strip above the header" open><Sw label="Show the strip" on={h.topbar} onChange={(v) => g.set('topbar', v)} />{h.topbar && <><Field def={{ type: 'text', label: 'Text in the strip' }} value={h.topbar_text} onChange={(v) => g.set('topbar_text', v)} /><Sw label="Today's date" on={h.topbar_date !== false} onChange={(v) => g.set('topbar_date', v)} /><Sw label="Running time" help="The time in India." on={h.topbar_time !== false} onChange={(v) => g.set('topbar_time', v)} />{h.topbar_time !== false && <Sw label="With seconds" on={h.topbar_seconds !== false} onChange={(v) => g.set('topbar_seconds', v)} />}<Sw label="Mobile number" help={site.contact.phone || 'Enter it under Settings, Contact.'} on={h.topbar_phone !== false} onChange={(v) => g.set('topbar_phone', v)} /><Sw label="Email" help={site.contact.email || 'Enter it under Settings, Contact.'} on={h.topbar_email !== false} onChange={(v) => g.set('topbar_email', v)} /><Sw label="Social links" help={Object.values(site.social).some(Boolean) ? undefined : 'They appear once links are entered under Settings, Social links.'} on={h.show_social} onChange={(v) => g.set('show_social', v)} /></>}</Fold>
+    <Fold title="Tools and buttons" open><Sw label="Search" on={h.show_search} onChange={(v) => g.set('show_search', v)} /><Sw label="Cart" on={h.show_cart} onChange={(v) => g.set('show_cart', v)} /><Sw label="Saved books (heart)" help="On phones it stands in the menu." on={h.show_saved !== false} onChange={(v) => g.set('show_saved', v)} /><Field def={{ type: 'buttons', label: 'Buttons', help: 'On phones only the first button shows.' }} value={h.buttons} onChange={(v) => g.set('buttons', v)} /></Fold>
+  </>} preview={<div inert className="min-h-[30rem]"><SiteHeader preview site={{ ...site, header: h }} menu={site.menus.main ?? []} features={features} /><div aria-hidden className="wrap space-y-4 py-12 opacity-40"><div className="h-10 w-1/2 bg-line" />{[90, 96, 84, 92, 60].map((w) => <div key={w} className="h-4 bg-line" style={{ width: `${w}%` }} />)}</div></div>} />
+}
+const COLUMN: Record<string, FieldDef> = { type: { type: 'select', label: 'Shows', options: { about: 'Logo, short text and social links', menu: 'A menu', books: 'Latest books', articles: 'Latest articles', contact: 'Contact details', text: 'Text' }, default: 'text' }, title: { type: 'text', label: 'Heading' }, text: { type: 'textarea', label: 'Text' }, menu: { type: 'select', label: 'Which menu', options: { footer: 'Footer: Explore', quick: 'Footer: Quick links', main: 'Main menu' }, default: 'footer' }, limit: { type: 'int', label: 'How many', min: 1, max: 10, default: 5 } }
+function FooterEditor({ site, features }: P) {
+  const g = useDesk<FooterSettings>('footer'), f = g.value
+  if (!f) return <Skeleton className="h-96" />
+  return <Split flush desk={g.desk} theme={site.theme} form={<>
+    <Fold title="Look" open><Choose label="Background" value={f.tone ?? 'deep'} options={{ deep: 'Deep navy', navy: 'Navy', cream: 'Cream', paper: 'Paper' }} onChange={(v) => g.set('tone', v ?? 'deep')} /><Choose label="Effect" value={f.art === false ? 'plain' : f.backdrop ?? 'aurora'} options={{ aurora: 'Moving light', silk: 'Silk lines', dots: 'Fine dots', plain: 'None' }} onChange={(v) => g.write({ ...f, art: true, backdrop: (v ?? 'aurora') as FooterSettings['backdrop'] }, 'backdrop')} /><Field def={{ type: 'image', label: 'Photo behind the footer', help: 'Optional. It is darkened, so that the text stays readable.' }} value={f.picture ?? ''} onChange={(v) => g.set('picture', v || null)} /><Sw label="Social links" on={f.show_social} onChange={(v) => g.set('show_social', v)} /></Fold>
+    <Fold title="Columns" open><p className="text-[13px] text-muted-foreground">Drag to reorder.</p><Repeater fields={COLUMN} value={f.columns} itemLabel="title" onChange={(v) => g.set('columns', v)} addLabel="Add a column" max={6} /></Fold>
+    <Fold title="Newsletter band" open><Sw label="Show the band" on={f.show_newsletter} onChange={(v) => g.set('show_newsletter', v)} />{f.show_newsletter && <><Field def={{ type: 'text', label: 'Heading' }} value={f.newsletter_title} onChange={(v) => g.set('newsletter_title', v)} /><Field def={{ type: 'text', label: 'Text' }} value={f.newsletter_text} onChange={(v) => g.set('newsletter_text', v)} /></>}</Fold>
+    <Fold title="Last line" open><Field def={{ type: 'repeater', label: 'Links', fields: { label: { type: 'text', label: 'Text' }, url: { type: 'url', label: 'Link' } } }} value={f.bottom_links} onChange={(v) => g.set('bottom_links', v)} /></Fold>
+  </>} preview={<div inert><SiteFooter site={{ ...site, footer: f }} menus={site.menus} books={features.books} articles={features.articles} /></div>} />
+}
+function ButtonsEditor({ site, features }: P) {
+  const g = useDesk<Floating>('floating'), f = g.value, [page, setPage] = useState('home'), prefix = useId(), [open, setOpen] = useState<number | null>(null), rows = f?.buttons ?? []
+  const { sensors, ids, onDragEnd } = useDrag(rows.length, (a, b) => { g.set('buttons', arrayMove(rows, a, b)); setOpen(null) }, prefix)
+  if (!f) return <Skeleton className="h-96" />
+  const put = (i: number, p: Partial<FloatButton>) => g.write({ ...f, buttons: rows.map((r, j) => j === i ? { ...r, ...p } : r) }, `b${i}.${Object.keys(p)[0]}`)
+  return <Split flush desk={g.desk} theme={site.theme} pick={<PagePick value={page} onChange={setPage} />} form={<>
+    <Fold title="Search" open><Choose label="Place of the search" wrap value={f.search ?? 'header'} options={{ header: 'Icon in the header', wide: 'Box in the header', floating: 'Floating button' }} onChange={(v) => g.set('search', v ?? 'header')} /><p className="text-[13px] text-muted-foreground">Ctrl+K opens it on every page. In the header it shows only while search is switched on there.</p></Fold>
+    <Fold title="Contact buttons" open><Sw label="Show floating buttons" on={f.enabled} onChange={(v) => g.set('enabled', v)} />{f.enabled && <><DndContext id={prefix} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}><SortableContext items={ids} strategy={verticalListSortingStrategy}><div className="space-y-1.5">{rows.map((b, i) => <SortRow key={ids[i]} id={ids[i]} className="rounded-md border bg-card">{(handle) => <><div className="flex items-center gap-1 p-1.5">{handle}<button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)} className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded px-1.5 py-1 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className="truncate font-medium">{b.label || FLOAT_KINDS[b.kind]?.label}{!floatUrl(b, site.contact) && <span className="ml-2 font-normal text-[#a3201a]">no address yet</span>}</span><ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open === i && 'rotate-180')} /></button><Button size="icon-sm" variant="ghost" aria-label="Remove" onClick={() => { g.set('buttons', rows.filter((_, j) => j !== i)); setOpen(null) }}><Trash2 /></Button></div>{open === i && <div className="grid gap-4 border-t p-3"><Row label="Kind">{(id) => <NativeSelect id={id} value={b.kind} onChange={(e) => put(i, { kind: e.target.value })}>{Object.entries(FLOAT_KINDS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</NativeSelect>}</Row><Row label="Leads to" help={FLOAT_KINDS[b.kind]?.hint}>{(id) => ['whatsapp', 'call'].includes(b.kind) ? <PhoneInput id={id} value={b.value ?? ''} onChange={(value) => put(i, { value })} /> : <Input id={id} value={b.value ?? ''} onChange={(e) => put(i, { value: e.target.value })} />}</Row>{['whatsapp', 'email'].includes(b.kind) && <Row label={b.kind === 'email' ? 'Subject' : 'Message that is already typed'}>{(id) => <Input id={id} value={b.text ?? ''} onChange={(e) => put(i, { text: e.target.value })} />}</Row>}<Row label="Name">{(id) => <Input id={id} value={b.label ?? ''} placeholder={FLOAT_KINDS[b.kind]?.label} onChange={(e) => put(i, { label: e.target.value })} />}</Row><div className="grid grid-cols-2 gap-3"><Paint label="Colour" value={b.color} onChange={(color) => put(i, { color })} /><Row label="Icon">{(id) => <IconPicker id={id} value={b.icon} onChange={(icon) => put(i, { icon })} />}</Row></div></div>}</>}</SortRow>)}</div></SortableContext></DndContext>{rows.length < 7 && <Button size="sm" variant="outline" className="justify-self-start" onClick={() => { g.set('buttons', [...rows, { kind: Object.keys(FLOAT_KINDS).find((k) => !rows.some((r) => r.kind === k)) ?? 'link' }]); setOpen(rows.length) }}><Plus />Add a button</Button>}</>}</Fold>
+    <Fold title="Shape and place" open><Choose label="Side" value={f.side} options={{ left: 'Left', right: 'Right' }} onChange={(v) => g.set('side', v ?? 'right')} /><Range label="Distance from the bottom" max={200} unit="px" value={f.bottom} onChange={(v) => g.set('bottom', v ?? 20)} /><Choose label="Shape" value={f.shape} options={{ round: 'Round', square: 'Square', pill: 'With name' }} onChange={(v) => g.set('shape', v ?? 'round')} /><Choose label="Several buttons" value={f.layout} options={{ stack: 'All visible', menu: 'Behind one button' }} onChange={(v) => g.set('layout', v ?? 'stack')} /><Range label="Appear after scrolling" max={2000} step={50} unit="px" value={f.show_after} onChange={(v) => g.set('show_after', v ?? 0)} /><Sw label="Gentle pulse on the first button" on={f.pulse} onChange={(v) => g.set('pulse', v)} /><Sw label="Back-to-top button" on={f.top} onChange={(v) => g.set('top', v)} /></Fold>
+    <Fold title="Bar at the bottom of phones" open><Sw label="Show the bar on phones" help="Up to five links that are always in reach." on={f.bar} onChange={(v) => g.set('bar', v)} />{f.bar && <Repeater fields={{ label: { type: 'text', label: 'Name' }, url: { type: 'url', label: 'Link' }, icon: { type: 'icon', label: 'Icon' } }} value={f.bar_items} max={5} addLabel="Add a link" onChange={(v) => g.set('bar_items', v)} />}</Fold>
+  </>} preview={(phone) => <PagePreview floating phone={phone} slug={page} features={features} site={{ ...site, floating: f }} />} />
+}
+
+type Menu = { id: number; name: string; location: string; items: Entry[] }
+function MenusEditor({ site, features }: { site: Site; features: Features }) {
+  const { data } = useApi<Menu[]>('/admin/menus'), [which, setWhich] = useState<number | null>(null), [draft, setDraft] = useState<Record<number, Entry[]>>({}), [busy, setBusy] = useState(false)
+  useWarn(Object.keys(draft).length > 0)
+  if (!data) return <Skeleton className="h-96" />
+  const menu = data.find((m) => m.id === which) ?? data[0], items = draft[menu.id] ?? menu.items
+  const publish = async () => { setBusy(true); try { for (const [id, list] of Object.entries(draft)) await put(`/admin/menus/${id}`, { items: list }); await reload('/admin/menus', '/public/bootstrap'); setDraft((d) => d === draft ? {} : d); toast.success('Menus published') } catch (e) { fail(e) } finally { setBusy(false) } }
+  const menus = { ...site.menus, [menu.location]: items }
+  return <Split theme={site.theme} desk={{ dirty: Object.keys(draft).length > 0, busy, publish, reset: () => setDraft({}) }} form={<><Row label="Menu">{(id) => <NativeSelect id={id} value={menu.id} onChange={(e) => setWhich(Number(e.target.value))}>{data.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</NativeSelect>}</Row><MenuTree key={menu.id} items={items} top nested={menu.location === 'main'} onChange={(v) => setDraft({ ...draft, [menu.id]: v })} /></>}
+    preview={menu.location === 'main' ? <div className="min-h-[34rem]" onClickCapture={(e) => { if ((e.target as HTMLElement).closest('a')) e.preventDefault() }}><SiteHeader preview site={site} menu={items} features={features} /></div> : <div inert><SiteFooter site={site} menus={menus} books={features.books} articles={features.articles} /></div>} />
+}
+const PAGES_HINT = ['/', '/about', '/biography', '/books', '/articles', '/news', '/podcasts', '/videos', '/gallery', '/activities', '/events', '/interviews', '/contact', '/donate']
+function MenuTree({ items, onChange, top, nested }: { items: Entry[]; onChange: (v: Entry[]) => void; top?: boolean; nested?: boolean }) {
+  const prefix = useId(), [open, setOpen] = useState<number | null>(null)
+  const { sensors, ids, onDragEnd } = useDrag(items.length, (a, b) => { onChange(arrayMove(items, a, b)); setOpen(null) }, prefix)
+  const set = (i: number, patch: Partial<Entry>) => onChange(items.map((m, j) => j === i ? { ...m, ...patch } : m))
+  return (
+    <div><DndContext id={prefix} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}><SortableContext items={ids} strategy={verticalListSortingStrategy}><div className="space-y-1.5">{items.map((m, i) => <SortRow key={ids[i]} id={ids[i]} className="rounded-md border bg-card">{(handle) => <>
+      <div className="flex items-center gap-1 p-1.5">{handle}<button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)} className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded px-1.5 py-1 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"><span className="truncate font-medium">{m.label || 'Untitled'}{top && !!m.children?.length && <span className="ml-2 font-normal text-muted-foreground">{m.children.length} links</span>}</span><ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open === i && 'rotate-180')} /></button><Button size="icon-sm" variant="ghost" aria-label={`Remove ${m.label}`} onClick={() => { onChange(items.filter((_, j) => j !== i)); setOpen(null) }}><Trash2 /></Button></div>
+      {open === i && <div className="grid gap-4 border-t p-3">
+        <Row label="Text">{(id) => <Input id={id} value={m.label} onChange={(e) => set(i, { label: e.target.value })} />}</Row><Row label="Link">{(id) => <><Input id={id} list={`${id}l`} value={m.url} onChange={(e) => set(i, { url: e.target.value })} /><datalist id={`${id}l`}>{PAGES_HINT.map((p) => <option key={p} value={p} />)}</datalist></>}</Row>
+        {!top && <><Row label="Short description">{(id) => <Input id={id} value={m.description ?? ''} onChange={(e) => set(i, { description: e.target.value })} />}</Row><Row label="Icon">{(id) => <IconPicker id={id} value={m.icon} onChange={(v) => set(i, { icon: v })} />}</Row></>}
+        <label className="flex items-center gap-2.5 text-sm"><Switch checked={!!m.new_tab} onCheckedChange={(v) => set(i, { new_tab: v })} />Open in a new tab</label>
+        {top && nested && <><Row label="Mega menu: beside the links, show" help="Used only when this entry has links below it.">{(id) => <NativeSelect id={id} value={m.feature ?? 'none'} onChange={(e) => set(i, { feature: e.target.value as Entry['feature'] })}><option value="none">Nothing</option><option value="books">Books</option><option value="articles">Latest articles</option><option value="events">Events</option><option value="quote">Motto panel</option></NativeSelect>}</Row><div><p className="mb-1.5 text-sm font-medium">Links in the drop-down</p><MenuTree items={m.children ?? []} onChange={(c) => set(i, { children: c })} /></div></>}
+      </div>}</>}</SortRow>)}</div></SortableContext></DndContext>
+      <Button size="sm" variant="outline" className="mt-2" onClick={() => { onChange([...items, { label: 'New link', url: '/', ...(top ? { feature: 'none' as const, children: [] } : {}) }]); setOpen(items.length) }}><Plus />Add a link</Button></div>
+  )
+}

@@ -1,0 +1,20 @@
+# Secrets, local data and hosting packages never go to GitHub.
+.env*
+!.env.example
+.dev/
+.claude/
+deploy/out/
+node_modules/
+.next*/
+*.tsbuildinfo
+*.sql.gz
+initial-admin.txt
+
+# Original photographs, letters and reports stay with the owner.
+/manojjwalawebsite/
+/*.jpg
+/*.jpeg
+/*.png
+/*.pdf
+/SEO-REPORT*
+api/database/seed/assets/

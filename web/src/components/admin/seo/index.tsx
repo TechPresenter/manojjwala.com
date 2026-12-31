@@ -1,0 +1,20 @@
+'use client'
+import { Overview } from './overview'
+import { AuditScreen } from './audit'
+import { Rankings } from './rankings'
+import { Indexing } from './indexing'
+import { Backlinks } from './backlinks'
+import { MetaEditor } from './meta'
+import { Console } from './search'
+import { Speed } from './speed'
+import { NotFound } from './missing'
+import { Files } from './files'
+import { Links } from './links'
+import { IndexNow } from './indexnow'
+import { Author } from './author'
+import { Discover } from './discover'
+import { AltTexts } from './alt'
+import { Empty } from '@/components/ui/display'
+
+const TABS: Record<string, () => React.ReactNode> = { '': Overview, audit: AuditScreen, rankings: Rankings, indexing: Indexing, backlinks: Backlinks, meta: MetaEditor, search: Console, speed: Speed, 'not-found': NotFound, files: Files, links: Links, indexnow: IndexNow, author: Author, discover: Discover, alt: AltTexts }
+export function SeoScreens({ tab }: { tab: string }) { const Screen = TABS[tab]; return Screen ? <Screen /> : <Empty title="Nothing here" text="Choose one of the tabs above." /> }

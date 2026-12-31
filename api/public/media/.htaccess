@@ -1,0 +1,6 @@
+# Uploaded files are data, never code.
+<FilesMatch "\.(php|phtml|phar|pl|py|cgi|sh)$">
+  Require all denied
+</FilesMatch>
+RemoveHandler .php .phtml .phar
+Header set X-Content-Type-Options "nosniff"

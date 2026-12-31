@@ -1,0 +1,6 @@
+.env
+.env.test
+/storage/**
+!/storage/**/.gitkeep
+/public/media/**
+!/public/media/.htaccess

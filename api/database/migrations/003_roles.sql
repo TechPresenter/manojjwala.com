@@ -1,0 +1,3 @@
+-- The built-in roles also get the newer modules: newsletters, short links and reader reviews. Own roles stay as they are.
+UPDATE roles SET permissions=JSON_MERGE_PRESERVE(permissions,'["popups.publish","forms.publish","short_links.view","short_links.edit","short_links.delete","campaigns.view","campaigns.edit","campaigns.delete","subscribers.view","book_reviews.view","book_reviews.edit","book_reviews.publish"]') WHERE slug='editor' AND is_system=1 AND permissions NOT LIKE '%campaigns.view%';
+UPDATE roles SET permissions=JSON_MERGE_PRESERVE(permissions,'["book_reviews.view","book_reviews.edit","book_reviews.publish","analytics.view"]') WHERE slug='shop-manager' AND is_system=1 AND permissions NOT LIKE '%book_reviews.view%';
