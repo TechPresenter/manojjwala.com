@@ -14,7 +14,10 @@ const fill = (file, values) => readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
 const zip = (name, dir) => run(process.platform === 'win32' ? 'C:/Windows/System32/tar.exe' : 'bsdtar', ['-a', '-c', '-f', path.join(out, name), ...readdirSync(dir)], dir)
 
 rmSync(out, { recursive: true, force: true }); mkdirSync(tmp, { recursive: true })
-const secret = randomBytes(24).toString('hex')
+// Kept beside this file, so a later package still fits the server that is already running.
+const kept = path.join(import.meta.dirname, 'keys.json')
+if (!existsSync(kept)) writeFileSync(kept, JSON.stringify({ REVALIDATE_SECRET: randomBytes(24).toString('hex'), JWT_SECRET: randomBytes(32).toString('hex') }))
+const keys = JSON.parse(readFileSync(kept, 'utf8')), secret = keys.REVALIDATE_SECRET
 
 // 1. The API: everything outside the open folder, and api/public as public_html.
 const api = path.join(root, 'api'), a = path.join(tmp, 'api'); mkdirSync(a)
@@ -25,8 +28,8 @@ if (existsSync(path.join(api, 'storage/private'))) cpSync(path.join(api, 'storag
 const cache = [path.join(api, 'public/media/email'), path.join(api, 'public/media/share'), path.join(api, 'public/router.php')] // share and email pictures are made again on the server
 cpSync(path.join(api, 'public'), path.join(a, 'public_html'), { recursive: true, filter: (f) => !cache.includes(path.resolve(f)) })
 writeFileSync(path.join(a, 'public_html/.user.ini'), 'upload_max_filesize=40M\npost_max_size=42M\nmemory_limit=512M\nmax_execution_time=300\ndisplay_errors=Off\n')
-// APP_KEY stays: stored keys of payment and mail services were locked with it. The others are new.
-writeFileSync(path.join(a, '.env'), fill(path.join(api, '.env.example'), { APP_ENV: 'production', APP_DEBUG: '0', WEB_URL: `https://${domain}`, WEB_INTERNAL_URL: `https://${domain}`, DB_HOST: 'localhost', DB_NAME: 'WRITE_HERE', DB_USER: 'WRITE_HERE', DB_PASS: 'WRITE_HERE', APP_KEY: read(path.join(api, '.env')).APP_KEY, JWT_SECRET: randomBytes(32).toString('hex'), REVALIDATE_SECRET: secret, COOKIE_SECURE: '1' }))
+// APP_KEY stays: stored keys of payment and mail services were locked with it. The other two are the server's own.
+writeFileSync(path.join(a, '.env'), fill(path.join(api, '.env.example'), { APP_ENV: 'production', APP_DEBUG: '0', WEB_URL: `https://${domain}`, WEB_INTERNAL_URL: `https://${domain}`, DB_HOST: 'localhost', DB_NAME: 'WRITE_HERE', DB_USER: 'WRITE_HERE', DB_PASS: 'WRITE_HERE', APP_KEY: read(path.join(api, '.env')).APP_KEY, JWT_SECRET: keys.JWT_SECRET, REVALIDATE_SECRET: secret, COOKIE_SECURE: '1' }))
 // The pictures go in parts of under 9 MB, because file managers in the browser refuse or lose large uploads.
 const media = path.join(a, 'public_html/media'), files = readdirSync(media, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => path.join(f.parentPath, f.name))
 let part = 0, size = Infinity

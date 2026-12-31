@@ -4,6 +4,7 @@
 .dev/
 .claude/
 deploy/out/
+deploy/keys.json
 node_modules/
 .next*/
 *.tsbuildinfo

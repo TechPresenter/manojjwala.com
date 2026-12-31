@@ -89,7 +89,7 @@ server {
 }
 ```
 
-`www` ko isi domain par redirect karein. Cloudflare ya koi aur proxy ho to uske IP `api/.env` ke `TRUSTED_PROXIES` mein likhein, warna har visitor ek hi pate ka dikhega. Cloudflare mein `/api/*` aur `/admin*` ko cache na karein, aur "Bot Fight Mode" se `/api/v1/webhooks/*` ko bahar rakhein.
+`www` ko isi domain par redirect karein. Website visitor ka IP khud API ko batati hai. Cloudflare ya koi aur proxy nginx ke aage ho to website ki env mein `PROXY_HOPS=1` likhein, warna har visitor proxy ke pate ka dikhega. Cloudflare mein `/api/*` aur `/admin*` ko cache na karein, aur "Bot Fight Mode" se `/api/v1/webhooks/*` ko bahar rakhein.
 
 **4. Cron job, har 10 minute**
 

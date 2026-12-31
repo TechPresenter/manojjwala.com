@@ -26,7 +26,8 @@ const config: NextConfig = {
   ...(process.env.NEXT_OUTPUT === 'standalone' ? { output: 'standalone' as const } : {}),
   outputFileTracingIncludes: { '/internal/receipt': ['./public/fonts/pdf/**', './node_modules/pdfkit/js/data/**'] },
   // A second copy for tests keeps no cache on disk.
-  experimental: { proxyTimeout: 300_000, turbopackFileSystemCacheForDev: !process.env.NEXT_DIST_DIR, optimizePackageImports: ['lucide-react', 'framer-motion', 'recharts', 'radix-ui'] },
+  // Uploads pass through proxy.ts, which would cut them at 10 MB.
+  experimental: { proxyTimeout: 300_000, proxyClientMaxBodySize: '45mb', turbopackFileSystemCacheForDev: !process.env.NEXT_DIST_DIR, optimizePackageImports: ['lucide-react', 'framer-motion', 'recharts', 'radix-ui'] },
   async rewrites() {
     return [
       { source: '/api/v1/:path*', destination: `${API}/api/v1/:path*` },

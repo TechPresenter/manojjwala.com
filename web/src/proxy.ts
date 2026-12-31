@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { visitor } from '@/lib/visitor'
 
 const API = (process.env.API_INTERNAL_URL || 'http://127.0.0.1:8088') + '/api/v1'
 type Rule = { from_path: string; to_url: string; code: number }
@@ -15,6 +16,11 @@ async function state() {
 }
 export async function proxy(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl
+  if (pathname.startsWith('/api/v1/')) {
+    const headers = new Headers(req.headers); for (const name of ['x-website-key', 'x-visitor-ip']) headers.delete(name)
+    for (const [name, value] of Object.entries(visitor(req.headers))) headers.set(name, value)
+    return NextResponse.next({ request: { headers } })
+  }
   // The API reports every saved change here (see app/internal/revalidate), so new redirects and the maintenance switch work at once.
   if (pathname === '/internal/revalidate') {
     const secret = process.env.REVALIDATE_SECRET
@@ -43,4 +49,4 @@ export async function proxy(req: NextRequest) {
   if (closed && !searchParams.has('preview')) return NextResponse.rewrite(new URL('/maintenance', req.url))
   return NextResponse.next()
 }
-export const config = { matcher: ['/internal/revalidate', '/((?!api/|media/|internal/|_next/|fonts/|maintenance|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest).*)'] }
+export const config = { matcher: ['/internal/revalidate', '/api/v1/:path*', '/((?!api/|media/|internal/|_next/|fonts/|maintenance|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest).*)'] }

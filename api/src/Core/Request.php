@@ -68,11 +68,13 @@ final class Request
         return preg_match('/^Bearer\s+(\S+)$/i', $header, $m) ? $m[1] : null;
     }
 
-    /** Client IP. X-Forwarded-For is honoured only when the peer is a configured proxy. */
+    /** Client IP: from our own website when it proves itself with the shared key, or from X-Forwarded-For when the peer is a configured proxy. */
     public static function ip(): string
     {
         $peer = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
         $trusted = array_map('trim', explode(',', Env::get('TRUSTED_PROXIES', '127.0.0.1,::1')));
+        $key = (string) Env::get('REVALIDATE_SECRET'); $visitor = $_SERVER['HTTP_X_VISITOR_IP'] ?? '';
+        if ($key !== '' && hash_equals($key, $_SERVER['HTTP_X_WEBSITE_KEY'] ?? '') && filter_var($visitor, FILTER_VALIDATE_IP) && !in_array($visitor, $trusted, true)) return $visitor;
         if (!in_array($peer, $trusted, true)) return $peer;
         $chain = array_reverse(array_map('trim', explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')));
         foreach ($chain as $ip) {
